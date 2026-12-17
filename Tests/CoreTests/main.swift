@@ -1,0 +1,142 @@
+import Foundation
+
+// Linux/macOS test harness for the Foundation-only core:
+//   swiftc Sources/Core/*.swift Tests/CoreTests/main.swift -o /tmp/coretests && /tmp/coretests fixtures
+var failures = 0
+func check(_ cond: Bool, _ msg: String) {
+    if cond { print("  ok   \(msg)") } else { print("  FAIL \(msg)"); failures += 1 }
+}
+
+let dir = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "fixtures"
+
+func parse(_ file: String, tab: LookupTab, chunk: Int) -> [ResultEvent] {
+    let data = try! Data(contentsOf: URL(fileURLWithPath: "\(dir)/\(file)"))
+    let p = ResultStreamParser(tab: tab)
+    var out: [ResultEvent] = []
+    var i = 0
+    while i < data.count && !p.finished {
+        let j = min(i + chunk, data.count)
+        out += p.feed(data.subdata(in: i..<j))
+        i = j
+    }
+    return out
+}
+
+func words(_ evs: [ResultEvent]) -> [String] {
+    return evs.compactMap { if case .word(let t, _, _) = $0 { return t } else { return nil } }
+}
+
+let cases: [(String, LookupTab)] = [
+    ("wh_another-word-for_happy.html", .synonyms),
+    ("wh_the-opposite-of_happy.html", .antonyms),
+    ("wh_the-meaning-of-the-word_happy.html", .meaning),
+    ("wh_words-that-rhyme-with_happy.html", .rhymes),
+]
+for (file, tab) in cases {
+    print("== \(file)")
+    let whole = parse(file, tab: tab, chunk: Int.max / 2)
+    for chunk in [1, 7, 1500, 16384, 65536] {
+        let c = parse(file, tab: tab, chunk: chunk)
+        check(c == whole, "chunk=\(chunk) identical to whole-file parse (\(c.count) events)")
+    }
+    check(!whole.isEmpty, "has events")
+    var secs: [String] = []
+    for e in whole { if case .section(let s) = e { secs.append(s) } }
+    print("  sections: \(secs.prefix(8)) (\(secs.count))")
+    switch tab {
+    case .synonyms:
+        let w = words(whole)
+        check(w.starts(with: ["joyful", "merry", "cheerful"]), "first synonyms joyful, merry, cheerful (got \(w.prefix(3)))")
+        check(w.contains("up to snuff"), "multi-word synonym 'up to snuff' present")
+        check(whole.contains(.word(text: "OK", lookup: "ok", more: true)), "OK -> lookup 'ok', flagged more")
+        check(whole.contains(.word(text: "up to snuff", lookup: "up to snuff", more: true)), "up_to_snuff slug decoded")
+        check(whole.contains(where: { if case .desc(let d) = $0 { return d.hasPrefix("Experiencing a feeling") } else { return false } }), "sense description")
+        check(!w.contains("happily"), "recommended-words block not leaked")
+        print("  words=\(w.count)")
+    case .antonyms:
+        check(words(whole).starts(with: ["melancholy", "miserable", "sad"]), "first antonyms")
+    case .meaning:
+        let defs = whole.compactMap { e -> String? in if case .definition(let h) = e { return h } else { return nil } }
+        check(defs.count >= 8, "definitions parsed (\(defs.count))")
+        check(defs[0].contains("<a class=\"wl\" data-w=\"feeling\">feeling</a>"), "definition cross-links rewritten")
+        check(defs[0].contains("data-w=\"arise\">arising</a>"), "link text vs lookup differ (arising -> arise)")
+        check(defs.contains(where: { $0.contains("brighten up") }), "underscore slug decoded")
+        check(!defs.joined().contains("<span") && !defs.joined().contains("rel="), "no stray tags")
+        print("  first def: \(defs[0].prefix(160))")
+    case .rhymes:
+        let w = words(whole)
+        check(w.count == 500, "rhymes capped at 500 words (got \(w.count))")
+        check(w.starts(with: ["snappy", "scrappy"]), "first rhymes")
+    default: break
+    }
+}
+
+print("== dying (regression: synonyms must not stop at the old 1,200-word cap)")
+if FileManager.default.fileExists(atPath: "\(dir)/wh_another-word-for_dying.html") {
+    let whole = parse("wh_another-word-for_dying.html", tab: .synonyms, chunk: Int.max / 2)
+    for chunk in [7, 16384] {
+        check(parse("wh_another-word-for_dying.html", tab: .synonyms, chunk: chunk) == whole, "chunk=\(chunk) identical to whole-file parse (\(whole.count) events)")
+    }
+    // (part of speech, sense description) for each group, in page order
+    var groups: [(String, String)] = []
+    for e in whole {
+        switch e {
+        case .section(let s): groups.append((s, ""))
+        case .desc(let d): if !groups.isEmpty { groups[groups.count - 1].1 = d }
+        default: break
+        }
+    }
+    var order: [String] = []
+    for g in groups where order.last != g.0 { order.append(g.0) }
+    let adj = groups.filter { $0.0 == "Adjective" }.count
+    let noun = groups.filter { $0.0 == "Noun" }.count
+    let verb = groups.filter { $0.0 == "Verb" }.count
+    check(order == ["Adjective", "Noun", "Verb"], "parts of speech in page order Adjective, Noun, Verb (got \(order))")
+    check(adj == 9, "all 9 adjective groups (got \(adj))")
+    check(noun == 4, "all 4 noun groups (got \(noun))")
+    check(verb == 6, "all 6 verb groups (got \(verb))")
+    check(groups.contains { $0.1.hasPrefix("In a dilapidated") }, "adjective group after 'Weak or lacking in strength' present")
+    check(groups.contains { $0.0 == "Noun" && $0.1.hasPrefix("The act or fact of losing") }, "first noun group present")
+    check(groups.contains { $0.0 == "Verb" && $0.1.hasPrefix("Present participle for to die") }, "first verb group present")
+    let w = words(whole)
+    check(w.count == 2047, "all 2,047 synonym chips parsed (got \(w.count))")
+    check(!groups.contains { $0.0.hasPrefix("Nearby") }, "footer 'Nearby Words' block not leaked")
+    print("  groups=\(groups.count) words=\(w.count)")
+} else {
+    check(false, "fixture wh_another-word-for_dying.html missing")
+}
+
+print("== sentences (live fixture fetched separately)")
+if FileManager.default.fileExists(atPath: "\(dir)/wh_sentences-with-the-word_happy.html") {
+    let s = parse("wh_sentences-with-the-word_happy.html", tab: .sentences, chunk: 4096)
+    let n = s.filter { if case .sentence = $0 { return true } else { return false } }.count
+    check(n >= 5, "sentences parsed (\(n))")
+    if let f = s.first(where: { if case .sentence = $0 { return true } else { return false } }) { print("  \(f)") }
+}
+
+print("== WordUtil")
+check(WordUtil.normalize("  “Happy,” ") == "Happy", "normalize strips quotes/punct")
+check(WordUtil.normalize("up to snuff.") == "up to snuff", "normalize keeps short phrase")
+check(WordUtil.normalize("The quick brown fox jumps") == "The", "normalize long selection -> first word")
+check(WordUtil.normalize("don't") == "don't", "normalize keeps apostrophe")
+check(WordUtil.normalize("  \n ") == "", "normalize empty")
+check(WordUtil.slug("Up To Snuff") == "up_to_snuff", "slug phrase")
+check(WordUtil.url(word: "happy", tab: .antonyms).absoluteString == "https://www.wordhippo.com/what-is/the-opposite-of/happy.html", "url antonyms")
+check(WordUtil.url(word: "naïve", tab: .meaning).absoluteString == "https://www.wordhippo.com/what-is/the-meaning-of-the-word/na%C3%AFve.html", "url encodes non-ascii")
+check(WordUtil.matchCase(selection: "Happy", replacement: "joyful") == "Joyful", "case: Capitalized")
+check(WordUtil.matchCase(selection: "HAPPY", replacement: "joyful") == "JOYFUL", "case: UPPER")
+check(WordUtil.matchCase(selection: "happy", replacement: "OK") == "OK", "case: lower keeps replacement")
+check(WordUtil.matchCase(selection: "A", replacement: "the") == "The", "case: single capital letter")
+check(WordUtil.decodeEntities("&#8220;hi&#8221; &amp; &hellip;") == "“hi” & …", "entities")
+check(WordUtil.sanitizeInline("<script>x</script><b>a</b> &lt;") == "x<b>a</b> &lt;", "sanitize drops script tag, escapes text")
+
+let cacheDir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("whtest-\(getpid())")
+let c1 = ResultCache(directory: cacheDir)
+c1.put("synonyms|happy", events: [.section("A"), .word(text: "x", lookup: "x", more: false)])
+Thread.sleep(forTimeInterval: 2.0)
+let c2 = ResultCache(directory: cacheDir)
+check(c2.get("synonyms|happy")?.events.count == 2, "cache persists + decodes enum Codable")
+try? FileManager.default.removeItem(at: cacheDir)
+
+print(failures == 0 ? "ALL PASSED" : "\(failures) FAILURE(S)")
+exit(failures == 0 ? 0 : 1)

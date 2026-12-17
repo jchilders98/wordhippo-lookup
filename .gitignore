@@ -1,0 +1,28 @@
+# build output
+staging/
+staging-universal/
+build/
+*.app/
+WordHippoLookup-arm64
+WordHippoLookup-x86_64
+*.zip
+
+# backups / local notes
+backups/
+*.bak
+
+# macOS
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# editors
+.vscode/
+.idea/
+*.swp
+
+# secrets (never commit)
+.env
+*.key
+*.pem
