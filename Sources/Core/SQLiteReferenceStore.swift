@@ -106,13 +106,39 @@ final class SQLiteReferenceStore {
                 snip = String(body.prefix(220))
             }
             hits.append(ReferenceHit(id: id, title: title, author: author, snippet: snip,
-                                     body: body, source: source, sourceURL: nil))
+                                     body: body, source: source, sourceURL: nil).cleanedMarkup())
         }
         let elapsed = ms(since: t0)
         if hits.isEmpty {
             return ReferenceSearchResult(hits: [], status: .noHits, elapsedMs: elapsed)
         }
         return ReferenceSearchResult(hits: hits, status: .ok, elapsedMs: elapsed)
+    }
+
+    /// Exact hits stay first. When they are sparse, backfill from WordHippo synonyms.
+    func searchWithBackfill(query: String, synonyms: [String], kind: ReferenceKind, token: Int,
+                            completion: @escaping (Int, ReferenceSearchResult, [ReferenceHit], [String]) -> Void) {
+        queue.async {
+            let myGen = self.generation
+            let exact = self.searchSync(query: query, kind: kind, limit: 30)
+            var related: [ReferenceHit] = []
+            var matched: [String] = []
+            if exact.hits.count < ReferenceBackfill.sparseThreshold {
+                let syns = ReferenceBackfill.cleanSynonyms(synonyms, excluding: query)
+                var grouped: [(String, [ReferenceHit])] = []
+                for syn in syns {
+                    let r = self.searchSync(query: syn, kind: kind, limit: 8)
+                    grouped.append((syn, r.hits))
+                }
+                let merged = ReferenceBackfill.merge(exact: exact.hits, relatedBySynonym: grouped)
+                related = merged.related
+                matched = merged.matched
+            }
+            if myGen != self.generation { return }
+            let relatedOut = related
+            let matchedOut = matched
+            DispatchQueue.main.async { completion(token, exact, relatedOut, matchedOut) }
+        }
     }
 
     func close() {

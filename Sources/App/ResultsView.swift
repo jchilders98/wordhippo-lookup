@@ -244,6 +244,10 @@ final class ResultsView: NSObject, WKNavigationDelegate {
         run("WH.refShow(\(Self.json(payload)))")
     }
 
+    func refAppendRelated(_ payload: [String: Any]) {
+        run("WH.refAppendRelated(\(Self.json(payload)))")
+    }
+
     static func json(_ obj: Any) -> String {
         guard JSONSerialization.isValidJSONObject(obj),
               let d = try? JSONSerialization.data(withJSONObject: obj), let s = String(data: d, encoding: .utf8) else { return "null" }

@@ -40,11 +40,11 @@ struct ReferenceHit: Equatable, Codable {
     /// Clipboard text: quote/entry plus attribution. Never written into the target app.
     var clipboardText: String {
         var lines: [String] = []
-        let text = body.isEmpty ? snippet : body
+        let text = GutenbergMarkup.stripItalics(body.isEmpty ? snippet : body)
         lines.append(text)
         var attrib: [String] = []
-        if !author.isEmpty { attrib.append(author) }
-        if !source.isEmpty { attrib.append(source) }
+        if !author.isEmpty { attrib.append(GutenbergMarkup.stripItalics(author)) }
+        if !source.isEmpty { attrib.append(GutenbergMarkup.stripItalics(source)) }
         if !attrib.isEmpty { lines.append("— " + attrib.joined(separator: ", ")) }
         if let u = sourceURL, !u.isEmpty { lines.append(u) }
         return lines.joined(separator: "\n")

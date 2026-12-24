@@ -28,6 +28,12 @@ class ParserTests(unittest.TestCase):
         self.assertFalse(any(b.startswith("[11-1]") for b in bodies))
         self.assertTrue(all(e["kind"] == "quote" for e in entries))
         self.assertGreaterEqual(len(entries), 4)
+        festive = next(e for e in entries if "festive scenes" in e["body"])
+        self.assertEqual(festive["author"], "William A. Muhlenberg (1796–1877)")
+        self.assertTrue(festive["body"].startswith("Oh, leave the gay and festive scenes"))
+        self.assertNotIn("MISCELLANEOUS", festive["author"])
+        self.assertNotIn("_", festive["body"])
+        self.assertNotIn("_I would not live alway._", festive["body"])
 
     def test_aesop_fables(self):
         entries = br.parse_aesop((FIX / "aesop.txt").read_text())
@@ -44,6 +50,15 @@ class ParserTests(unittest.TestCase):
         self.assertTrue(any("Prometheus" in t for t in titles))
         self.assertTrue(any("Introduction" in t for t in titles))
         self.assertTrue(all(e["kind"] == "lore" for e in entries))
+
+    def test_gutenberg_italics_and_misc_author(self):
+        self.assertEqual(br.strip_gutenberg_italics("_I would not live alway._"), "I would not live alway.")
+        self.assertEqual(
+            br.format_misc_author("WILLIAM A. MUHLENBERG", "1796-1877"),
+            "William A. Muhlenberg (1796–1877)",
+        )
+        entries = br.parse_bartlett((FIX / "bartlett.txt").read_text())
+        self.assertFalse(any("_" in e["body"] or "_" in e["title"] or "_" in e["source"] for e in entries))
 
     def test_brewer_ocr_headwords(self):
         entries = br.parse_brewer((FIX / "brewer.txt").read_text(), "2")

@@ -49,6 +49,8 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
     private var wikiquoteToken = 0
     private var synonymJob: LookupJob?
     private var liveSynonyms: [String] = []
+    private var lastReferenceExact: ReferenceSearchResult?
+    private var relatedShown = false
     private var backStack: [HistoryEntry] = []
     private var forwardStack: [HistoryEntry] = []
     private var job: LookupJob?
@@ -269,12 +271,12 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
             tab: .synonyms,
             onEvents: { [weak self] events in
                 guard let self = self, self.wikiquoteToken == my else { return }
-                let more = WikiquoteResolver.synonyms(from: events, excluding: word, limit: 4)
+                let more = WikiquoteResolver.synonyms(from: events, excluding: word, limit: ReferenceBackfill.synonymLimit)
                 for s in more where !self.liveSynonyms.contains(where: { $0.lowercased() == s.lowercased() }) {
                     self.liveSynonyms.append(s)
                 }
                 if self.liveSynonyms.count >= 2 {
-                    self.wikiquote.provideSynonyms(word: word, synonyms: Array(self.liveSynonyms.prefix(2)))
+                    self.noteSynonymsArrived(self.liveSynonyms)
                 }
             },
             onFinish: { [weak self] result in
@@ -282,8 +284,8 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
                 self.synonymJob = nil
                 if case .success(let all) = result, !all.isEmpty {
                     self.cache.put(WordUtil.cacheKey(word: word, tab: .synonyms), events: all)
-                    let syn = WikiquoteResolver.synonyms(from: all, excluding: word)
-                    if !syn.isEmpty { self.wikiquote.provideSynonyms(word: word, synonyms: syn) }
+                    let syn = WikiquoteResolver.synonyms(from: all, excluding: word, limit: ReferenceBackfill.synonymLimit)
+                    if !syn.isEmpty { self.noteSynonymsArrived(syn) }
                 }
             })
     }
@@ -499,8 +501,8 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
                 received += events.count
                 if cached == nil { self.results.append(events) }
                 if tab == .synonyms {
-                    let syn = WikiquoteResolver.synonyms(from: events, excluding: word, limit: 4)
-                    if !syn.isEmpty { self.wikiquote.provideSynonyms(word: word, synonyms: syn) }
+                    let syn = WikiquoteResolver.synonyms(from: events, excluding: word, limit: ReferenceBackfill.synonymLimit)
+                    if !syn.isEmpty { self.noteSynonymsArrived(syn) }
                 }
             },
             onFinish: { [weak self] result in
@@ -510,8 +512,8 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
                 case .success(let all):
                     if !all.isEmpty { self.cache.put(key, events: all) }
                     if tab == .synonyms {
-                        let syn = WikiquoteResolver.synonyms(from: all, excluding: word)
-                        if !syn.isEmpty { self.wikiquote.provideSynonyms(word: word, synonyms: syn) }
+                        let syn = WikiquoteResolver.synonyms(from: all, excluding: word, limit: ReferenceBackfill.synonymLimit)
+                        if !syn.isEmpty { self.noteSynonymsArrived(syn) }
                     }
                     if let c = cached {
                         if !all.isEmpty && all != c.events { self.results.replaceAll(all) }
@@ -606,9 +608,13 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         switch tab {
         case .quotes, .lore:
             let kind: ReferenceKind = (tab == .quotes) ? .quote : .lore
-            referenceStore.search(query: currentWord, kind: kind, limit: 30, token: myToken) { [weak self] tok, result in
+            relatedShown = false
+            lastReferenceTab = tab
+            let syns = referenceSynonyms(for: currentWord)
+            referenceStore.searchWithBackfill(query: currentWord, synonyms: syns, kind: kind, token: myToken) { [weak self] tok, exact, related, matched in
                 guard let self = self, self.token == tok, self.currentReference == tab else { return }
-                self.renderReference(result, tab: tab)
+                self.lastReferenceExact = exact
+                self.renderReference(exact, tab: tab, related: related, matched: matched)
             }
         case .wikiquote:
             switch WikiquoteTabPhase.afterClick(pageReady: wikiquotePage != nil, error: wikiquoteError) {
@@ -633,7 +639,63 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         }
     }
 
-    private func renderReference(_ result: ReferenceSearchResult, tab: ReferenceTab) {
+    private func referenceSynonyms(for word: String) -> [String] {
+        let cached = cachedSynonyms(for: word, limit: ReferenceBackfill.synonymLimit)
+        if !cached.isEmpty { return cached }
+        return ReferenceBackfill.cleanSynonyms(liveSynonyms, excluding: word)
+    }
+
+    private func cachedSynonyms(for word: String, limit: Int = 2) -> [String] {
+        let key = WordUtil.cacheKey(word: word, tab: .synonyms)
+        guard let events = cache.get(key)?.events else { return [] }
+        return WikiquoteResolver.synonyms(from: events, excluding: word, limit: limit)
+    }
+
+    private func noteSynonymsArrived(_ synonyms: [String]) {
+        guard !synonyms.isEmpty else { return }
+        for s in synonyms where !liveSynonyms.contains(where: { $0.lowercased() == s.lowercased() }) {
+            liveSynonyms.append(s)
+        }
+        wikiquote.provideSynonyms(word: currentWord, synonyms: Array(synonyms.prefix(2)))
+        maybeBackfillVisibleReference()
+    }
+
+    private func maybeBackfillVisibleReference() {
+        guard let tab = currentReference, tab == .quotes || tab == .lore else { return }
+        guard let exact = lastReferenceExact, exact.hits.count < ReferenceBackfill.sparseThreshold else { return }
+        guard !relatedShown else { return }
+        let syns = referenceSynonyms(for: currentWord)
+        guard !syns.isEmpty else { return }
+        let kind: ReferenceKind = (tab == .quotes) ? .quote : .lore
+        let myToken = token
+        referenceStore.searchWithBackfill(query: currentWord, synonyms: syns, kind: kind, token: myToken) { [weak self] tok, _, related, matched in
+            guard let self = self, self.token == tok, self.currentReference == tab else { return }
+            guard !related.isEmpty else { return }
+            self.relatedShown = true
+            self.results.refAppendRelated([
+                "header": ReferenceBackfill.relatedHeader(matched) ?? "Related",
+                "hits": self.cardPayloads(related, tab: tab),
+            ])
+        }
+    }
+
+    private func cardPayloads(_ hits: [ReferenceHit], tab: ReferenceTab) -> [[String: Any]] {
+        let kind: ReferenceKind = (tab == .quotes) ? .quote : .lore
+        return hits.map { h in
+            let clean = h.cleanedMarkup()
+            return [
+                "heading": ReferenceCard.heading(kind: kind, title: clean.title, body: clean.body),
+                "author": clean.author,
+                "snippet": clean.snippet,
+                "body": clean.body,
+                "source": clean.source,
+                "copy": clean.clipboardText,
+                "lookup": currentWord,
+            ]
+        }
+    }
+
+    private func renderReference(_ result: ReferenceSearchResult, tab: ReferenceTab, related: [ReferenceHit] = [], matched: [String] = []) {
         var empty = "No results for this word."
         switch result.status {
         case .missingDatabase:
@@ -645,19 +707,17 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         case .ok:
             break
         }
-        let kind: ReferenceKind = (tab == .quotes) ? .quote : .lore
-        let hits: [[String: Any]] = result.hits.map { h in
-            [
-                "heading": ReferenceCard.heading(kind: kind, title: h.title, body: h.body),
-                "author": h.author,
-                "snippet": h.snippet,
-                "body": h.body,
-                "source": h.source,
-                "copy": h.clipboardText,
-                "lookup": currentWord,
-            ]
+        if result.hits.isEmpty && !related.isEmpty { empty = "" }
+        var payload: [String: Any] = [
+            "hits": cardPayloads(result.hits, tab: tab),
+            "empty": result.hits.isEmpty && related.isEmpty ? empty : empty,
+        ]
+        if !related.isEmpty {
+            relatedShown = true
+            payload["related"] = cardPayloads(related, tab: tab)
+            payload["relatedHeader"] = ReferenceBackfill.relatedHeader(matched) ?? "Related"
         }
-        results.refShow(["hits": hits, "empty": empty])
+        results.refShow(payload)
     }
 
     private func renderWikiquote() {

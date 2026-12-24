@@ -122,6 +122,34 @@ def squash_blank(s: str) -> str:
     return s.strip()
 
 
+ITALIC_MARKUP = re.compile(r"_([^_]{1,240})_", re.S)
+
+
+def strip_gutenberg_italics(s: str) -> str:
+    """Turn Project Gutenberg `_italic_` markup into plain text."""
+    if not s or "_" not in s:
+        return s
+    prev = None
+    while prev != s:
+        prev = s
+        s = ITALIC_MARKUP.sub(lambda m: re.sub(r"\s+", " ", m.group(1)).strip(), s)
+    return s.replace("_", "")
+
+
+MISC_ATTR = re.compile(
+    r"^([A-Z][A-Za-z0-9 .'\-]+)\s*\(([^)]{2,24})\)\s*[:.]?\s*(.*)$"
+)
+
+
+def format_misc_author(name: str, dates: str) -> str:
+    pretty = " ".join(
+        (p if p.endswith(".") and len(p) <= 3 else p.capitalize())
+        for p in name.replace("  ", " ").split()
+    )
+    dates = dates.replace("----", "?").replace("-", "–")
+    return f"{pretty} ({dates})"
+
+
 # ---------------------------------------------------------------------------
 # Bartlett
 # ---------------------------------------------------------------------------
@@ -149,6 +177,7 @@ def parse_bartlett(text: str) -> list[dict]:
     author = "John Bartlett"
     quote_lines: list[str] = []
     source = ""
+    misc_mode = False
 
     def flush() -> None:
         nonlocal quote_lines, source
@@ -160,17 +189,18 @@ def parse_bartlett(text: str) -> list[dict]:
         cleaned = FOOTNOTE_MARK.sub("", raw)
         cleaned = "\n".join(collapse_ws(ln) for ln in cleaned.split("\n"))
         cleaned = squash_blank(cleaned)
+        cleaned = strip_gutenberg_italics(cleaned)
         if len(cleaned) < 8:
             source = ""
             return
         first = cleaned.split("\n", 1)[0]
-        title = first[:120]
-        attrib = source.strip(" ._")
+        title = strip_gutenberg_italics(first[:120])
+        attrib = strip_gutenberg_italics(source.strip(" ._"))
         entries.append(
             {
                 "kind": "quote",
                 "title": title,
-                "author": author,
+                "author": strip_gutenberg_italics(author),
                 "body": cleaned,
                 "source": "Bartlett's Familiar Quotations (9th ed.)"
                 + (f" — {attrib}" if attrib else ""),
@@ -211,6 +241,17 @@ def parse_bartlett(text: str) -> list[dict]:
                 flush()
                 author = re.sub(r"\.\s*(?:\d{3,4}|----).*$", "", stripped).strip(" .")
                 author = author.replace("  ", " ")
+                misc_mode = author.upper().startswith("MISCELLANEOUS")
+                i += 1
+                continue
+
+        if misc_mode and not line.startswith(" ") and not line.startswith("\t"):
+            m = MISC_ATTR.match(stripped)
+            if m:
+                flush()
+                author = format_misc_author(m.group(1).strip(), m.group(2).strip())
+                work = strip_gutenberg_italics(m.group(3).strip(" ."))
+                source = work
                 i += 1
                 continue
 
@@ -234,7 +275,8 @@ def parse_bartlett(text: str) -> list[dict]:
             continue
 
         # Unindented prose under an author (rare) — treat as quote text.
-        if author and not stripped.startswith("("):
+        # In MISCELLANEOUS, unindented attribution lines are handled above.
+        if author and not stripped.startswith("(") and not misc_mode:
             quote_lines.append(stripped)
         i += 1
 
@@ -591,7 +633,15 @@ def build_db(entries: Iterable[dict], out: Path, detail: str = "column") -> dict
     con = sqlite3.connect(str(out))
     try:
         con.executescript(schema)
-        rows = list(entries)
+        rows = []
+        for e in entries:
+            rows.append({
+                **e,
+                "title": strip_gutenberg_italics(e["title"]),
+                "author": strip_gutenberg_italics(e["author"]),
+                "body": strip_gutenberg_italics(e["body"]),
+                "source": strip_gutenberg_italics(e["source"]),
+            })
         con.executemany(
             "INSERT INTO entries(kind, title, author, body, source, source_id) "
             "VALUES (:kind, :title, :author, :body, :source, :source_id)",

@@ -164,6 +164,23 @@ check(ReferenceCard.heading(kind: .quote, title: "Happy man, happy dole.", body:
 check(ReferenceCard.heading(kind: .lore, title: "Labyrinth", body: "A mass of buildings or garden-walks.") == "Labyrinth", "Lore keeps headword Labyrinth")
 check(ReferenceCard.subtitle(kind: .lore, title: "Laconic", body: "Very concise and pithy.", author: "E. Cobham Brewer") == "Laconic · E. Cobham Brewer", "Lore subtitle keeps headword and author")
 check(ReferenceCard.heading(kind: .lore, title: "Prometheus And Pandora", body: "Before earth and sea...") == "Prometheus And Pandora", "Lore keeps Bulfinch chapter title")
+check(GutenbergMarkup.stripItalics("_I would not live alway._ Oh, leave the gay and festive scenes") == "I would not live alway. Oh, leave the gay and festive scenes", "Gutenberg italics stripped from quote body")
+let italicHit = ReferenceHit(id: "1", title: "x", author: "William A. Muhlenberg (1796–1877)", snippet: "festive", body: "_I would not live alway._ Oh, leave the gay and festive scenes", source: "Bartlett's Familiar Quotations (9th ed.)", sourceURL: nil)
+check(!italicHit.clipboardText.contains("_"), "clipboard text has no Gutenberg underscores")
+
+print("== Reference synonym backfill")
+let exactFestive = [ReferenceHit(id: "10", title: "festive", author: "Muhlenberg", snippet: "festive", body: "Oh, leave the gay and festive scenes", source: "Bartlett", sourceURL: nil)]
+let merryHits = [
+    ReferenceHit(id: "10", title: "festive", author: "Muhlenberg", snippet: "festive", body: "Oh, leave the gay and festive scenes", source: "Bartlett", sourceURL: nil),
+    ReferenceHit(id: "11", title: "merry", author: "Anon", snippet: "merry", body: "A merry heart goes all the day", source: "Bartlett", sourceURL: nil)
+]
+let jollyHits = [ReferenceHit(id: "12", title: "jolly", author: "Anon", snippet: "jolly", body: "A jolly good fellow", source: "Bartlett", sourceURL: nil)]
+let merged = ReferenceBackfill.merge(exact: exactFestive, relatedBySynonym: [("merry", merryHits), ("jolly", jollyHits), ("feast", [])])
+check(merged.related.map { $0.id } == ["11", "12"], "backfill dedups exact entry IDs")
+check(merged.matched == ["merry", "jolly"], "related header lists only synonyms that produced hits")
+check(ReferenceBackfill.relatedHeader(merged.matched) == "Related (\"merry\", \"jolly\")", "related section label")
+check(ReferenceBackfill.cleanSynonyms(["merry", "jolly", "as merry as a grig", "festive"], excluding: "festive") == ["merry", "jolly"], "backfill keeps short clean synonyms")
+check(exactFestive.count < ReferenceBackfill.sparseThreshold, "one festive hit is sparse enough to backfill")
 
 print("== FTS5 sample store")
 let sampleDB = NSTemporaryDirectory() + "wh-ref-\(getpid()).sqlite"
