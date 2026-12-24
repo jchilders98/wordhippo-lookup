@@ -25,10 +25,18 @@ swiftc -O -swift-version 5 \
   -module-name WordHippoLookup \
   -target "${ARCH}-apple-macos${MIN_OS}" \
   -framework Cocoa -framework WebKit -framework Carbon -framework ServiceManagement -framework ApplicationServices -framework NaturalLanguage \
+  -lsqlite3 \
   "$HERE"/Sources/Core/*.swift "$HERE"/Sources/App/*.swift \
   -o "$APP/Contents/MacOS/WordHippoLookup"
 
-VERSION="1.3.2"
+# Offline Quotes / Lore library. Not stored in git (≈25 MB). Built on demand.
+if [ ! -f "$HERE/Resources/reference.sqlite" ]; then
+  echo "▸ building Resources/reference.sqlite (first run downloads public-domain texts)…" >&2
+  python3 "$HERE/tools/build_reference.py" --out "$HERE/Resources/reference.sqlite"
+fi
+cp "$HERE/Resources/reference.sqlite" "$APP/Contents/Resources/reference.sqlite"
+
+VERSION="1.4.0"
 BUILD="$(date +%Y%m%d%H%M%S)"
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD/" "$HERE/Resources/Info.plist.in" > "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"

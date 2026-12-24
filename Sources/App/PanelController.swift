@@ -33,6 +33,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         var word: String
         var tab: LookupTab
         var who: WhoRef? = nil
+        var reference: ReferenceTab? = nil
     }
     private var who: WhoRef?                  // non-nil while the panel shows "Who is this?"
     private var whoJob: WhoLookup?
@@ -40,6 +41,12 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
 
     private var currentWord = ""
     private var currentTab: LookupTab = Settings.lastTab
+    private var currentReference: ReferenceTab?   // Quotes / Lore / Wikiquote; never written to Settings.lastTab
+    private let referenceStore = SQLiteReferenceStore()
+    private let wikiquote = WikiquoteClient.shared
+    private var wikiquotePage: WikiquotePage?
+    private var wikiquoteError: String?
+    private var wikiquoteToken = 0
     private var backStack: [HistoryEntry] = []
     private var forwardStack: [HistoryEntry] = []
     private var job: LookupJob?
@@ -162,7 +169,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
     /// Opens the HTTP connection ahead of time (WKWebView is already loading its local page).
     func prewarm() { client.prewarm(); WhoHTTP.shared.prewarm() }
 
-    func clearCache() { cache.clear(); WhoHTTP.shared.clear() }
+    func clearCache() { cache.clear(); WhoHTTP.shared.clear(); wikiquote.clearCache() }
 
     // MARK: Presenting
 
@@ -175,8 +182,12 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         forwardStack = []
         currentWord = ""
         who = nil
+        currentReference = nil
+        wikiquotePage = nil
+        wikiquoteError = nil
         showPanel()
         refreshAccessBanner()
+        prefetchWikiquote(word: word)
         // Remember where the word sits in the target app, so Replace can verify / restore it later.
         DispatchQueue.main.async { [weak self] in self?.replacer.rememberSelection(in: target) }
         nameGuess = Settings.detectNames ? NameDetector.detect(raw) : nil
@@ -217,7 +228,24 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
     private var currentEntry: HistoryEntry? {
         if let w = who { return HistoryEntry(word: w.name, tab: currentTab, who: w) }
         guard !currentWord.isEmpty else { return nil }
-        return HistoryEntry(word: currentWord, tab: currentTab, who: nil)
+        return HistoryEntry(word: currentWord, tab: currentTab, who: nil, reference: currentReference)
+    }
+
+    /// Fire-and-forget: never blocks panel show or the WordHippo stream.
+    private func prefetchWikiquote(word: String) {
+        wikiquoteToken += 1
+        let my = wikiquoteToken
+        wikiquote.fetch(word: word) { [weak self] result in
+            guard let self = self, self.wikiquoteToken == my else { return }
+            switch result {
+            case .success(let page):
+                self.wikiquotePage = page
+                self.wikiquoteError = nil
+            case .failure(let err):
+                self.wikiquoteError = err
+            }
+            if self.currentReference == .wikiquote { self.renderWikiquote() }
+        }
     }
 
     // MARK: Who is this?
@@ -231,7 +259,9 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         whoJob?.cancel()
         token += 1
         who = ref
+        currentReference = nil
         currentWord = ref.name
+        prefetchWikiquote(word: ref.name)
         titleLabel.stringValue = ref.wiki ?? ref.name
         pill.setWord(ref.name)
         updateHistoryButtons()
@@ -399,9 +429,11 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         who = nil
         whoJob?.cancel()
         whoJob = nil
+        currentReference = nil
         currentWord = word
         currentTab = tab
         Settings.lastTab = tab
+        prefetchWikiquote(word: word)
         titleLabel.stringValue = word
         pill.setWord(word)
         updateHistoryButtons()
@@ -475,6 +507,11 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
 
     private func open(_ e: HistoryEntry, slide: Int) {
         if let w = e.who { whoLookup(w, pushCurrent: false, slide: slide) }
+        else if let r = e.reference {
+            currentWord = e.word
+            currentTab = e.tab
+            showReference(r, slide: slide)
+        }
         else { lookup(word: e.word, tab: e.tab, pushCurrent: false, slide: slide) }
     }
 
@@ -493,8 +530,110 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
             lookup(word: word, tab: tab, pushCurrent: true, slide: 0)
             return
         }
+        if currentReference != nil {
+            lookup(word: currentWord, tab: tab, pushCurrent: true, slide: 0)
+            return
+        }
         guard tab != currentTab, !currentWord.isEmpty else { return }
         lookup(word: currentWord, tab: tab, pushCurrent: false, slide: 0)
+    }
+
+    func resultsView(_ view: ResultsView, didSelectReference tab: ReferenceTab) {
+        guard !currentWord.isEmpty else { return }
+        if currentReference == tab { return }
+        if let cur = currentEntry { backStack.append(cur); forwardStack.removeAll() }
+        showReference(tab, slide: 0)
+    }
+
+    private func showReference(_ tab: ReferenceTab, slide: Int) {
+        who = nil
+        whoJob?.cancel(); whoJob = nil
+        job?.cancel(); job = nil
+        currentReference = tab
+        updateHistoryButtons()
+        results.setHint("Click a card to copy · right-click for Copy or Look up on WordHippo")
+        results.refReset(tab: tab, slide: slide)
+        token += 1
+        let myToken = token
+        switch tab {
+        case .quotes, .lore:
+            let kind: ReferenceKind = (tab == .quotes) ? .quote : .lore
+            referenceStore.search(query: currentWord, kind: kind, limit: 30, token: myToken) { [weak self] tok, result in
+                guard let self = self, self.token == tok, self.currentReference == tab else { return }
+                self.renderReference(result, tab: tab)
+            }
+        case .wikiquote:
+            if wikiquotePage != nil || wikiquoteError != nil {
+                renderWikiquote()
+            }
+        }
+    }
+
+    private func renderReference(_ result: ReferenceSearchResult, tab: ReferenceTab) {
+        var empty = "No results for this word."
+        switch result.status {
+        case .missingDatabase:
+            empty = "Reference library is not installed."
+        case .noHits, .emptyQuery:
+            empty = tab == .quotes ? "No quotes for this word." : "No lore entries for this word."
+        case .error(let m):
+            empty = m
+        case .ok:
+            break
+        }
+        let hits: [[String: Any]] = result.hits.map { h in
+            [
+                "heading": h.title,
+                "author": h.author,
+                "snippet": h.snippet,
+                "body": h.body,
+                "source": h.source,
+                "copy": h.clipboardText,
+                "lookup": currentWord,
+            ]
+        }
+        results.refShow(["hits": hits, "empty": empty])
+    }
+
+    private func renderWikiquote() {
+        if let page = wikiquotePage {
+            let hits = WikiquoteParser.hits(from: page, query: currentWord).map { h -> [String: Any] in
+                [
+                    "heading": "",
+                    "author": h.author,
+                    "snippet": h.snippet,
+                    "body": h.body,
+                    "source": h.source,
+                    "copy": h.clipboardText,
+                    "lookup": currentWord,
+                    "url": h.sourceURL ?? page.url,
+                ]
+            }
+            results.refShow([
+                "hits": hits,
+                "empty": "No Wikiquote quotes for this word.",
+                "note": "From Wikiquote · CC BY-SA · \(page.title)",
+            ])
+        } else if let err = wikiquoteError {
+            results.refShow(["hits": [], "empty": err])
+        }
+    }
+
+    func resultsView(_ view: ResultsView, copyReference text: String) {
+        guard !text.isEmpty else { return }
+        Replacer.writeClipboard(text)
+        results.toast("Copied")
+    }
+
+    func resultsView(_ view: ResultsView, showReferenceMenu copy: String, lookup: String, at point: CGPoint) {
+        var items: [[String: Any]] = [
+            ["label": "Copy", "action": "copyRef", "arg": copy, "bold": true]
+        ]
+        let word = lookup.isEmpty ? currentWord : lookup
+        if !word.isEmpty {
+            items.append(["label": "Look up on WordHippo", "action": "lookup", "arg": word])
+        }
+        results.showMenu(at: point, items: items)
     }
 
     func resultsView(_ view: ResultsView, lookup word: String) {
@@ -505,6 +644,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
 
     func resultsViewDidRequestRetry(_ view: ResultsView) {
         if let w = who { whoLookup(w, pushCurrent: false, slide: 0); return }
+        if let r = currentReference { showReference(r, slide: 0); return }
         guard !currentWord.isEmpty else { return }
         lookup(word: currentWord, tab: currentTab, pushCurrent: false, slide: 0)
     }
@@ -546,6 +686,9 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
             Replacer.writeClipboard(arg)
             DebugLog.log("copy \"\(arg)\" clipboard now=\"\(NSPasteboard.general.string(forType: .string) ?? "nil")\"")
             results.toast("Copied “\(arg)”")
+        case "copyRef":
+            Replacer.writeClipboard(arg)
+            results.toast("Copied")
         case "lookup":
             lookup(word: WordUtil.normalize(arg), tab: currentTab, pushCurrent: true, slide: 0)
         case "open":

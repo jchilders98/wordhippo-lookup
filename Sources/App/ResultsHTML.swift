@@ -14,8 +14,9 @@ enum ResultsHTML {
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:transparent;color:var(--fg);font:12.5px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;cursor:default;overflow:hidden;-webkit-font-smoothing:antialiased}
 #wrap{display:flex;flex-direction:column;height:100%}
-#tabs{display:flex;gap:2px;padding:6px 10px;border-bottom:1px solid var(--sep);flex:0 0 auto}
-.tab{flex:1;text-align:center;padding:4px 0;border-radius:6px;font-size:11.5px;color:var(--dim);cursor:pointer;white-space:nowrap}
+#tabs{display:flex;gap:2px;padding:6px 8px;border-bottom:1px solid var(--sep);flex:0 0 auto;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+#tabs::-webkit-scrollbar{height:0}
+.tab{flex:0 0 auto;text-align:center;padding:4px 7px;border-radius:6px;font-size:11px;color:var(--dim);cursor:pointer;white-space:nowrap}
 .tab:hover{background:var(--chip)}
 .tab.on{background:var(--chip-h);color:var(--fg);font-weight:600}
 #scroll{flex:1 1 auto;overflow-y:auto;padding:2px 12px 30px}
@@ -104,6 +105,14 @@ section.who h3 .st{font-weight:500;letter-spacing:0;text-transform:none;font-siz
 .wsrc a{color:var(--acc);cursor:pointer}
 .wfoot{color:var(--dim);font-size:10.5px;margin:4px 0 0;font-style:italic}
 .wload{display:block;height:9px;border-radius:5px;margin:7px 0;background:linear-gradient(90deg,var(--chip) 25%,var(--chip-h) 50%,var(--chip) 75%);background-size:200% 100%;animation:sh 1.1s linear infinite}
+.refcard{margin:8px 0;padding:8px 10px;border-radius:8px;background:var(--chip);cursor:pointer}
+.refcard:hover{background:var(--chip-h)}
+.refcard .rt{font-size:12.5px;line-height:1.4;-webkit-user-select:text}
+.refcard .rt mark{background:rgba(10,100,216,.22);color:inherit;border-radius:2px;padding:0 1px}
+.refcard .ra{margin-top:4px;color:var(--dim);font-size:11px}
+.refcard .rs{margin-top:2px;color:var(--dim);font-size:10.5px}
+.refcard .rs a{color:var(--acc);cursor:pointer}
+.refnote{color:var(--dim);font-size:11px;margin:8px 0 2px}
 </style></head>
 <body>
 <div id="wrap">
@@ -122,7 +131,7 @@ section.who h3 .st{font-weight:500;letter-spacing:0;text-transform:none;font-siz
 (function(){
 "use strict";
 var post=function(m){try{window.webkit.messageHandlers.wh.postMessage(m)}catch(e){}};
-var TABS=[["synonyms","Synonyms"],["antonyms","Antonyms"],["meaning","Meaning"],["rhymes","Rhymes"],["sentences","Sentences"]];
+var TABS=[["synonyms","Synonyms"],["antonyms","Antonyms"],["meaning","Meaning"],["rhymes","Rhymes"],["sentences","Sentences"],["quotes","Quotes"],["lore","Lore"],["wikiquote","Wikiquote"]];
 var CAP=150, STEP=60;
 var $=function(s){return document.querySelector(s)};
 var cur=null, got=false, tabNow="synonyms", toastT=null;
@@ -327,6 +336,8 @@ document.addEventListener("click",function(e){
   var mi=el.closest(".mi"); if(mi){closeMenu();post({type:"menuAction",action:mi._a,arg:mi._g});return}
   if($("#cm").classList.contains("on")){closeMenu();return}
   var t=el.closest(".tab"); if(t){post({type:"tab",tab:t.dataset.tab});return}
+  var u=el.closest("[data-u]"); if(u){post({type:"openURL",url:u.dataset.u});return}
+  var rc=el.closest(".refcard"); if(rc){post({type:"copyRef",text:rc.dataset.copy||""});return}
   var w=el.closest(".wd");
   if(w){ if(e.altKey){post({type:"replace",text:w.dataset.t});return}
          post({type:"lookup",word:w.dataset.l});return}
@@ -334,7 +345,6 @@ document.addEventListener("click",function(e){
   if(l){ if(e.altKey){post({type:"replace",text:l.textContent});return}
          post({type:"lookup",word:l.dataset.w});return}
   var m=el.closest(".more"); if(m){revealMore(m._s);return}
-  var u=el.closest("[data-u]"); if(u){post({type:"openURL",url:u.dataset.u});return}
   var wh=el.closest("[data-who]"); if(wh){post({type:"whoLookup",name:wh.dataset.who});return}
   var ch=el.closest("[data-wiki]"); if(ch&&ch.dataset.wiki){post({type:"whoPick",wiki:ch.dataset.wiki});return}
   if(el.closest("#retry")){post({type:"retry"});return}
@@ -347,7 +357,14 @@ function wordAt(el){
   var l=el.closest(".wl"); if(l)return [l.textContent,l.dataset.w];
   return null;
 }
-function hit(x,y){return wordAt(document.elementFromPoint(x,y))}
+function hit(x,y){
+  var el=document.elementFromPoint(x,y);
+  if(el&&el.closest){
+    var card=el.closest(".refcard");
+    if(card)return [card.dataset.copy||"", card.dataset.lookup||"", "ref"];
+  }
+  return wordAt(el);
+}
 var hov="";
 document.addEventListener("mouseover",function(e){
   var k=wordAt(e.target), s=k?k.join("|"):"";
@@ -376,7 +393,39 @@ window.addEventListener("wheel",function(e){
   }
 }, {passive:true});
 
-window.WH={setWho:setWho,whoReset:whoReset,whoLayout:whoLayout,whoSection:whoSection,showMenu:showMenu,closeMenu:closeMenu,apply:apply,done:done,fail:fail,reset:reset,replaceAll:replaceAll,toast:toast,setHint:setHint,setAccess:setAccess,hit:hit,firstChip:firstChip};
+function refReset(tab,slide){
+  tabNow=tab; got=true; cur=null;
+  hideSkel(); $("#content").innerHTML=""; $("#empty").style.display="none"; $("#scroll").scrollTop=0;
+  Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){t.classList.toggle("on",t.dataset.tab===tab)});
+  skeleton();
+  if(slide) startSlide(slide);
+}
+function refShow(payload){
+  hideSkel();
+  var c=$("#content"); c.innerHTML="";
+  $("#empty").style.display="none";
+  if(payload.note){c.appendChild(el("div","refnote",payload.note))}
+  var hits=payload.hits||[];
+  if(!hits.length){
+    var e=$("#empty"); e.textContent=payload.empty||"No results for this word."; e.style.display="block";
+    return;
+  }
+  hits.forEach(function(h){
+    var card=el("div","refcard");
+    card.dataset.copy=h.copy||h.body||"";
+    card.dataset.lookup=h.lookup||"";
+    var t=el("div","rt"); t.innerHTML=h.snippet||h.body||h.title||""; card.appendChild(t);
+    var meta=[]; if(h.author)meta.push(h.author);
+    if(h.heading)meta.unshift(h.heading);
+    if(meta.length)card.appendChild(el("div","ra",meta.join(" · ")));
+    var src=el("div","rs");
+    src.appendChild(document.createTextNode(h.source||""));
+    if(h.url){src.appendChild(document.createTextNode(" · ")); var a=el("a",null,"Source"); a.dataset.u=h.url; src.appendChild(a)}
+    card.appendChild(src);
+    c.appendChild(card);
+  });
+}
+window.WH={setWho:setWho,whoReset:whoReset,whoLayout:whoLayout,whoSection:whoSection,showMenu:showMenu,closeMenu:closeMenu,apply:apply,done:done,fail:fail,reset:reset,replaceAll:replaceAll,toast:toast,setHint:setHint,setAccess:setAccess,hit:hit,firstChip:firstChip,refReset:refReset,refShow:refShow};
 post({type:"ready"});
 })();
 </script></body></html>

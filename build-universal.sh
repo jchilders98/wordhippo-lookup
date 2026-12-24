@@ -15,7 +15,7 @@ command -v swiftc >/dev/null || { echo "swiftc not found. Install the Command Li
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$OUT"
-FW="-framework Cocoa -framework WebKit -framework Carbon -framework ServiceManagement -framework ApplicationServices -framework NaturalLanguage"
+FW="-framework Cocoa -framework WebKit -framework Carbon -framework ServiceManagement -framework ApplicationServices -framework NaturalLanguage -lsqlite3"
 for ARCH in arm64 x86_64; do
   echo "▸ compiling ($ARCH, macOS $MIN_OS+)…" >&2
   # shellcheck disable=SC2086
@@ -27,7 +27,14 @@ done
 lipo -create "$OUT/WordHippoLookup-arm64" "$OUT/WordHippoLookup-x86_64" -output "$APP/Contents/MacOS/WordHippoLookup"
 lipo -archs "$APP/Contents/MacOS/WordHippoLookup" >&2
 
-VERSION="1.3.2"
+# Offline Quotes / Lore library. Not stored in git (≈25 MB). Built on demand.
+if [ ! -f "$HERE/Resources/reference.sqlite" ]; then
+  echo "▸ building Resources/reference.sqlite (first run downloads public-domain texts)…" >&2
+  python3 "$HERE/tools/build_reference.py" --out "$HERE/Resources/reference.sqlite"
+fi
+cp "$HERE/Resources/reference.sqlite" "$APP/Contents/Resources/reference.sqlite"
+
+VERSION="1.4.0"
 BUILD="$(date +%Y%m%d%H%M%S)"
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD/" "$HERE/Resources/Info.plist.in" > "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"

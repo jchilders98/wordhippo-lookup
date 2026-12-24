@@ -138,5 +138,97 @@ let c2 = ResultCache(directory: cacheDir)
 check(c2.get("synonyms|happy")?.events.count == 2, "cache persists + decodes enum Codable")
 try? FileManager.default.removeItem(at: cacheDir)
 
+print("== ReferenceQuery / HistoryRouting")
+check(ReferenceQuery.matchExpression("Happy") == "\"happy\"*", "prefix match expression")
+check(ReferenceQuery.matchExpression("up to snuff") == "\"up\"* \"to\"* \"snuff\"*", "multi-word prefix")
+check(ReferenceQuery.matchExpression("  ") == "", "empty query")
+check(LookupTab(rawValue: "quotes") == nil, "LookupTab stays WordHippo-only")
+check(ReferenceTab.quotes.title == "Quotes" && ReferenceTab.lore.title == "Lore" && ReferenceTab.wikiquote.title == "Wikiquote", "compact reference tab labels")
+check(HistoryRouting.surfaceForNewLookup(detectWho: false, lastWordHippoTab: .antonyms) == .wordhippo(.antonyms), "new lookup opens WordHippo tab")
+check(HistoryRouting.lastTabAfterSelecting(.reference(.quotes), currentLast: .rhymes) == .rhymes, "reference tab does not rewrite lastTab")
+check(HistoryRouting.lastTabAfterSelecting(.wordhippo(.meaning), currentLast: .rhymes) == .meaning, "WordHippo tab updates lastTab")
+let h1 = HistoryEntry(word: "happy", tab: .synonyms, reference: .quotes)
+let h2 = HistoryEntry(word: "happy", tab: .synonyms, reference: .lore)
+check(h1.surface == .reference(.quotes), "history restores Quotes")
+check(HistoryRouting.shouldPush(current: h1, next: h2), "history push Quotes -> Lore")
+check(!HistoryRouting.shouldPush(current: h1, next: h1), "history skips identical step")
+
+print("== FTS5 sample store")
+let sampleDB = NSTemporaryDirectory() + "wh-ref-\(getpid()).sqlite"
+check(ReferenceSchema.writeSample(to: sampleDB), "wrote sample FTS5 db")
+let store = SQLiteReferenceStore(path: sampleDB)
+let happy = store.searchSync(query: "happy", kind: .quote)
+check(happy.status == .ok && happy.hits.count >= 2, "happy hits quotes (\(happy.hits.count))")
+check(happy.hits.contains(where: { $0.title.contains("happy few") }), "title/headword boost finds happy few")
+check(happy.elapsedMs < 50, "sample query under 50ms (\(String(format: "%.2f", happy.elapsedMs)) ms)")
+check(happy.hits.contains(where: { $0.snippet.contains("<mark>") }), "snippet highlights query")
+let dying = store.searchSync(query: "dying", kind: .quote)
+check(dying.hits.contains(where: { $0.body.lowercased().contains("dying") }), "dying matches dying")
+check(!dying.hits.contains(where: { $0.body.lowercased().contains("seedy") }), "dying does not match Seedy (no Porter stem)")
+let lab = store.searchSync(query: "labyr", kind: .lore)
+check(lab.hits.first?.title == "Labyrinth", "prefix labyr -> Labyrinth")
+let missing = SQLiteReferenceStore(path: "/tmp/does-not-exist-wh.sqlite")
+check(missing.searchSync(query: "happy", kind: .quote).status == .missingDatabase, "missing DB empty state")
+check(store.searchSync(query: "zzzxxyy", kind: .quote).status == .noHits, "zero hits")
+store.close()
+try? FileManager.default.removeItem(atPath: sampleDB)
+
+if let prod = ProcessInfo.processInfo.environment["WORDHIPPO_REFERENCE_DB"],
+   FileManager.default.fileExists(atPath: prod) {
+    print("== production reference.sqlite")
+    let prodStore = SQLiteReferenceStore(path: prod)
+    let pq = prodStore.searchSync(query: "happy", kind: .quote)
+    let pl = prodStore.searchSync(query: "labyrinth", kind: .lore)
+    check(pq.status == .ok && pq.hits.count > 0, "prod quotes for happy (\(pq.hits.count) in \(String(format: "%.2f", pq.elapsedMs)) ms)")
+    check(pl.status == .ok && pl.hits.contains(where: { $0.title == "Labyrinth" }), "prod lore Labyrinth")
+    check(pq.elapsedMs < 10 || pq.elapsedMs < 25, "prod quote query latency \(String(format: "%.2f", pq.elapsedMs)) ms")
+    prodStore.close()
+}
+
+print("== Wikiquote parser / cache / fallback")
+let wqDir = dir  // fixtures folder passed on argv
+if let data = try? Data(contentsOf: URL(fileURLWithPath: "\(wqDir)/wikiquote_happiness.json")) {
+    let page = WikiquoteParser.parsePage(data)
+    check(page.title == "Happiness", "parsed Happiness page")
+    check(page.url.contains("wikiquote.org"), "page URL present")
+    check(page.quotes.count >= 8, "extracted quotes (\(page.quotes.count))")
+    check(page.quotes.contains(where: { $0.text.contains("subtle happiness of reading") }), "first quote text")
+    check(page.quotes.contains(where: { $0.attribution.contains("Addison") }), "attribution from ** line")
+    check(!page.quotes.contains(where: { $0.text.contains("File:") }), "file/thumb noise filtered")
+    let hits = WikiquoteParser.hits(from: page, query: "happy")
+    check(!hits.isEmpty && hits[0].source.contains("CC BY-SA"), "hits carry CC BY-SA attribution")
+    check(hits[0].clipboardText.contains("Wikiquote"), "clipboard includes attribution")
+} else {
+    check(false, "wikiquote_happiness.json fixture missing")
+}
+if let data = try? Data(contentsOf: URL(fileURLWithPath: "\(wqDir)/wikiquote_search_happy.json")) {
+    let titles = WikiquoteParser.parseSearch(data)
+    check(titles.contains("Happiness"), "search finds Happiness")
+} else {
+    check(false, "wikiquote_search_happy.json missing")
+}
+if let data = try? Data(contentsOf: URL(fileURLWithPath: "\(wqDir)/wikiquote_missing.json")) {
+    check(WikiquoteParser.parsePage(data).missing, "missing page flagged")
+} else {
+    check(false, "wikiquote_missing.json missing")
+}
+
+let wqCacheDir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("wqtest-\(getpid())")
+let wqc = WikiquoteCache(directory: wqCacheDir, ttl: 60)
+let samplePage = WikiquotePage(title: "Happiness", url: "https://en.wikiquote.org/wiki/Happiness",
+                               quotes: [WikiquoteQuote(text: "True happiness is of a retired nature.", attribution: "Joseph Addison")],
+                               missing: false)
+wqc.put("happy", page: samplePage)
+check(wqc.get("happy")?.page.title == "Happiness", "wikiquote memory cache")
+Thread.sleep(forTimeInterval: 2.0)
+let wqc2 = WikiquoteCache(directory: wqCacheDir, ttl: 60)
+check(wqc2.get("happy")?.page.quotes.count == 1, "wikiquote disk cache")
+let stale = WikiquoteCacheEntry(page: samplePage, date: Date().addingTimeInterval(-99999))
+let fb = WikiquoteFallback.resolve(fresh: nil, stale: stale, networkError: "You appear to be offline.")
+check(fb.page?.title == "Happiness", "offline fallback uses stale cache")
+let fb2 = WikiquoteFallback.resolve(fresh: nil, stale: nil, networkError: "Wikiquote timed out.")
+check(fb2.page == nil && fb2.message == "Wikiquote timed out.", "timeout with empty cache")
+try? FileManager.default.removeItem(at: wqCacheDir)
+
 print(failures == 0 ? "ALL PASSED" : "\(failures) FAILURE(S)")
 exit(failures == 0 ? 0 : 1)
