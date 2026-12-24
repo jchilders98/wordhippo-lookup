@@ -143,7 +143,8 @@ check(ReferenceQuery.matchExpression("Happy") == "\"happy\"*", "prefix match exp
 check(ReferenceQuery.matchExpression("up to snuff") == "\"up\"* \"to\"* \"snuff\"*", "multi-word prefix")
 check(ReferenceQuery.matchExpression("  ") == "", "empty query")
 check(LookupTab(rawValue: "quotes") == nil, "LookupTab stays WordHippo-only")
-check(ReferenceTab.quotes.title == "Quotes" && ReferenceTab.lore.title == "Lore" && ReferenceTab.wikiquote.title == "Wikiquote", "compact reference tab labels")
+check(ReferenceTab.quotes.title == "Quotes" && ReferenceTab.lore.title == "Phrase & Fable" && ReferenceTab.wikiquote.title == "Wikiquote", "compact reference tab labels")
+check(ReferenceTab.lore.rawValue == "lore" && ReferenceTab.lore.sqliteKind == "lore", "Phrase & Fable keeps internal lore id and DB kind")
 check(HistoryRouting.surfaceForNewLookup(detectWho: false, lastWordHippoTab: .antonyms) == .wordhippo(.antonyms), "new lookup opens WordHippo tab")
 check(HistoryRouting.lastTabAfterSelecting(.reference(.quotes), currentLast: .rhymes) == .rhymes, "reference tab does not rewrite lastTab")
 check(HistoryRouting.lastTabAfterSelecting(.wordhippo(.meaning), currentLast: .rhymes) == .meaning, "WordHippo tab updates lastTab")
@@ -152,6 +153,17 @@ let h2 = HistoryEntry(word: "happy", tab: .synonyms, reference: .lore)
 check(h1.surface == .reference(.quotes), "history restores Quotes")
 check(HistoryRouting.shouldPush(current: h1, next: h2), "history push Quotes -> Lore")
 check(!HistoryRouting.shouldPush(current: h1, next: h1), "history skips identical step")
+
+print("== Reference card subtitles")
+let bartlettBody = "O, wonderful, wonderful, and most wonderful wonderful! and yet again wonderful, and after that out of all hooping."
+let bartlettTitle = "O, wonderful, wonderful, and most wonderful wonderful! and yet"
+check(ReferenceCard.heading(kind: .quote, title: bartlettTitle, body: bartlettBody) == "", "quote cards omit title that prefixes the body")
+check(ReferenceCard.subtitle(kind: .quote, title: bartlettTitle, body: bartlettBody, author: "WILLIAM SHAKESPEARE") == "WILLIAM SHAKESPEARE", "Bartlett subtitle is author only")
+check(ReferenceCard.isDuplicateTitle(bartlettTitle, body: bartlettBody), "Bartlett title is a prefix of the quote")
+check(ReferenceCard.heading(kind: .quote, title: "Happy man, happy dole.", body: "Happy man, happy dole.") == "", "quote cards omit title even when it equals the body")
+check(ReferenceCard.heading(kind: .lore, title: "Labyrinth", body: "A mass of buildings or garden-walks.") == "Labyrinth", "Lore keeps headword Labyrinth")
+check(ReferenceCard.subtitle(kind: .lore, title: "Laconic", body: "Very concise and pithy.", author: "E. Cobham Brewer") == "Laconic · E. Cobham Brewer", "Lore subtitle keeps headword and author")
+check(ReferenceCard.heading(kind: .lore, title: "Prometheus And Pandora", body: "Before earth and sea...") == "Prometheus And Pandora", "Lore keeps Bulfinch chapter title")
 
 print("== FTS5 sample store")
 let sampleDB = NSTemporaryDirectory() + "wh-ref-\(getpid()).sqlite"

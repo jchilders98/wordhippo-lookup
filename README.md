@@ -239,9 +239,9 @@ before `id="titleHeader"`. Verified identical output for chunk sizes 1, 7, 1500,
 
 * `NSPanel`, `.borderless + .nonactivatingPanel`, level `.floating`, joins all Spaces, allowed over full-screen apps,
   `canBecomeKey = false` — **it never steals focus**, so Bear keeps its caret/selection and ⌘V lands in the right place.
-* Rounded, vibrancy (`NSVisualEffectView .popover`), 380×520 default, resizable by the bottom-right grip. Position and size are remembered.
+* Rounded, vibrancy (`NSVisualEffectView .popover`), 420×520 default, resizable by the bottom-right grip. Position and size are remembered.
 * Header: red **×** closes, yellow **–** (or double-click the header) collapses to a **mini pill** showing the word; click the pill to expand (drag it anywhere). Header and pill are draggable.
-* Tabs: Synonyms · Antonyms · Meaning · Rhymes · Sentences · Quotes · Lore · Wikiquote. The strip scrolls horizontally at the default 380 pt width (300 pt min). Last **WordHippo** tab is remembered; a new hotkey lookup always opens on WordHippo (or Who?), never on Quotes/Lore/Wikiquote.
+* Tabs: two fixed full-width rows with no horizontal scrolling — WordHippo (`Synonyms` · `Antonyms` · `Meaning` · `Rhymes` · `Sentences`, plus `Who?` when shown) and reference (`Quotes` · `Phrase & Fable` · `Wikiquote`). Every tab stays visible and clickable down to the 300 pt minimum. Last **WordHippo** tab is remembered; a new hotkey lookup always opens on WordHippo (or Who?), never on Quotes / Phrase & Fable / Wikiquote.
 * Left-click a word = look it up inside the panel. **‹** / **›** in the header walk **back and forward** through lookup history
   (a forward stack is kept until you look up a new word). The same navigation also works with:
   - a two-finger trackpad swipe left/right (Safari-style: swipe right = back) when “Swipe between pages” is set to two fingers
@@ -315,19 +315,19 @@ build.sh  install.sh  uninstall.sh  run-tests.sh   Tests/CoreTests/  fixtures/
 * The panel parses WordHippo's HTML; markup changes will need a marker update. Personal use only — respect WordHippo's terms; results are cached to keep requests low.
 * Requires macOS 12+. "Open at Login" in the menu needs macOS 13+ (install.sh `--login-item` works on 12).
 
-## Quotes, Lore & Wikiquote (v1.4)
+## Quotes, Phrase & Fable & Wikiquote (v1.4)
 
-After a lookup the tab strip also offers **Quotes**, **Lore**, and **Wikiquote**.
+After a lookup the tab strip also offers **Quotes**, **Phrase & Fable**, and **Wikiquote**.
 
 | Tab | Source | When it loads |
 |---|---|---|
-| Quotes | Bartlett's Familiar Quotations, 9th ed. (Project Gutenberg #27889), offline FTS5 | First click of Quotes/Lore opens `reference.sqlite` on a background queue. Launch and WordHippo lookups never touch SQLite. |
-| Lore | Brewer's Dictionary of Phrase and Fable (Internet Archive OCR `dictionaryofphra01brew` + `dictionaryofphra02brew`), Bulfinch's Mythology (#4928), Aesop's Fables (#11339) | same store, `kind='lore'` |
+| Quotes | Bartlett's Familiar Quotations, 9th ed. (Project Gutenberg #27889), offline FTS5 | First click of Quotes or Phrase & Fable opens `reference.sqlite` on a background queue. Launch and WordHippo lookups never touch SQLite. |
+| Phrase & Fable | Brewer's Dictionary of Phrase and Fable (Internet Archive OCR `dictionaryofphra01brew` + `dictionaryofphra02brew`), Bulfinch's Mythology (#4928), Aesop's Fables (#11339) | same store, `kind='lore'` |
 | Wikiquote | Live MediaWiki API (`en.wikiquote.org`) | Fetch starts in the background as soon as `present(selection:)` runs. Curated topic pages (redirects followed) are tried first; if the word has none, the top 1–2 WordHippo synonyms are tried without blocking the WordHippo tab, then a search fallback that filters TV/film/game pages. `Misattributed` / `Disputed` / `Unsourced` / `Dialogue` / `See also` / `External links` sections are stripped. Cached under `~/Library/Caches/com.jeffchilders.wordhippolookup/wikiquote`. |
 
 FTS5 uses `unicode61 remove_diacritics 2` (no Porter stemming — `dying` does not match `Seedy`), prefix queries (`word*`), and BM25 with a strong title/headword boost. `detail=column` keeps the DB smaller while snippets stay readable.
 
-Click a Quotes / Lore / Wikiquote card to copy the text with attribution (toast). This never overwrites the selection in the app you were editing. Right-click offers **Copy** and **Look up on WordHippo**. Wikiquote cards link to the source page; Wikiquote text is CC BY-SA.
+Click a Quotes / Phrase & Fable / Wikiquote card to copy the text with attribution (toast). This never overwrites the selection in the app you were editing. Right-click offers **Copy** and **Look up on WordHippo**. Wikiquote cards link to the source page; Wikiquote text is CC BY-SA.
 
 `dictionaryofphra02brew` is volume 2 (L–Z) of the 1895 two-volume set; the ETL also ingests volume 1 so Lore covers A–Z.
 

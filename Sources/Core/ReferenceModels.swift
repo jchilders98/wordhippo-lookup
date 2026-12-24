@@ -8,7 +8,7 @@ enum ReferenceTab: String, CaseIterable, Codable {
     var title: String {
         switch self {
         case .quotes: return "Quotes"
-        case .lore: return "Lore"
+        case .lore: return "Phrase & Fable"
         case .wikiquote: return "Wikiquote"
         }
     }
@@ -63,4 +63,34 @@ struct ReferenceSearchResult: Equatable {
     var hits: [ReferenceHit]
     var status: ReferenceSearchStatus
     var elapsedMs: Double
+}
+
+/// Card subtitle rules: quote cards never repeat the quote text as a title.
+enum ReferenceCard {
+    static func heading(kind: ReferenceKind, title: String, body: String) -> String {
+        if kind == .quote { return "" }
+        if isDuplicateTitle(title, body: body) { return "" }
+        return title
+    }
+
+    static func subtitle(kind: ReferenceKind, title: String, body: String, author: String) -> String {
+        var parts: [String] = []
+        let head = heading(kind: kind, title: title, body: body)
+        if !head.isEmpty { parts.append(head) }
+        if !author.isEmpty { parts.append(author) }
+        return parts.joined(separator: " · ")
+    }
+
+    static func isDuplicateTitle(_ title: String, body: String) -> Bool {
+        let t = normalize(title)
+        let b = normalize(body)
+        guard !t.isEmpty, !b.isEmpty else { return false }
+        return t == b || b.hasPrefix(t) || t.hasPrefix(b)
+    }
+
+    private static func normalize(_ s: String) -> String {
+        return s.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+    }
 }

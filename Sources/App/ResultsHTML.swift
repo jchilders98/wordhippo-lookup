@@ -14,9 +14,10 @@ enum ResultsHTML {
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:transparent;color:var(--fg);font:12.5px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;cursor:default;overflow:hidden;-webkit-font-smoothing:antialiased}
 #wrap{display:flex;flex-direction:column;height:100%}
-#tabs{display:flex;gap:2px;padding:6px 8px;border-bottom:1px solid var(--sep);flex:0 0 auto;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
-#tabs::-webkit-scrollbar{height:0}
-.tab{flex:0 0 auto;text-align:center;padding:4px 7px;border-radius:6px;font-size:11px;color:var(--dim);cursor:pointer;white-space:nowrap}
+#tabs{display:flex;flex-direction:column;gap:2px;padding:4px 6px 5px;border-bottom:1px solid var(--sep);flex:0 0 auto;overflow:hidden;overflow-x:hidden}
+.tabrow{display:flex;gap:2px;width:100%;overflow:hidden}
+.tab{flex:1 1 0;min-width:0;text-align:center;padding:3px 2px;border-radius:6px;font-size:10.5px;line-height:1.25;color:var(--dim);cursor:pointer;white-space:nowrap}
+#tabs.who-on .tabrow.wh .tab{font-size:10px;padding:3px 1px}
 .tab:hover{background:var(--chip)}
 .tab.on{background:var(--chip-h);color:var(--fg);font-weight:600}
 #scroll{flex:1 1 auto;overflow-y:auto;padding:2px 12px 30px}
@@ -58,7 +59,7 @@ li{margin:4px 0;-webkit-user-select:text}
 #cm .mi.b{font-weight:650}
 #cm .sp{height:1px;background:var(--sep);margin:4px 6px}
 #scroll.slide{transition:transform .16s ease,opacity .16s ease}
-.tab.whot{flex:0 0 auto;padding:4px 9px;color:var(--acc);font-weight:600}
+.tab.whot{flex:0 0 auto;padding:3px 6px;color:var(--acc);font-weight:600}
 .tab.whot.on{color:var(--fg)}
 .tab.hide{display:none}
 section.who{margin:0 0 4px}
@@ -131,14 +132,19 @@ section.who h3 .st{font-weight:500;letter-spacing:0;text-transform:none;font-siz
 (function(){
 "use strict";
 var post=function(m){try{window.webkit.messageHandlers.wh.postMessage(m)}catch(e){}};
-var TABS=[["synonyms","Synonyms"],["antonyms","Antonyms"],["meaning","Meaning"],["rhymes","Rhymes"],["sentences","Sentences"],["quotes","Quotes"],["lore","Lore"],["wikiquote","Wikiquote"]];
+var WH_TABS=[["synonyms","Synonyms"],["antonyms","Antonyms"],["meaning","Meaning"],["rhymes","Rhymes"],["sentences","Sentences"]];
+var REF_TABS=[["quotes","Quotes"],["lore","Phrase & Fable"],["wikiquote","Wikiquote"]];
 var CAP=150, STEP=60;
 var $=function(s){return document.querySelector(s)};
 var cur=null, got=false, tabNow="synonyms", toastT=null;
 
 var tabsEl=$("#tabs");
-(function(){var d=document.createElement("div");d.className="tab whot hide";d.dataset.tab="who";d.textContent="Who?";d.title="Who is this? (sourced facts, no AI)";tabsEl.appendChild(d)})();
-TABS.forEach(function(t){var d=document.createElement("div");d.className="tab";d.dataset.tab=t[0];d.textContent=t[1];tabsEl.appendChild(d)});
+var rowWH=document.createElement("div"); rowWH.className="tabrow wh";
+var rowRef=document.createElement("div"); rowRef.className="tabrow ref";
+(function(){var d=document.createElement("div");d.className="tab whot hide";d.dataset.tab="who";d.textContent="Who?";d.title="Who is this? (sourced facts, no AI)";rowWH.appendChild(d)})();
+WH_TABS.forEach(function(t){var d=document.createElement("div");d.className="tab";d.dataset.tab=t[0];d.textContent=t[1];rowWH.appendChild(d)});
+REF_TABS.forEach(function(t){var d=document.createElement("div");d.className="tab";d.dataset.tab=t[0];d.textContent=t[1];rowRef.appendChild(d)});
+tabsEl.appendChild(rowWH); tabsEl.appendChild(rowRef);
 
 function skeleton(){
   var s=$("#skel"); s.innerHTML=""; s.style.display="block";
@@ -252,7 +258,7 @@ function setHint(s){$("#hint").textContent=s}
 var slots={};
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 function safeURL(u){return (typeof u==="string"&&/^https?:\/\//i.test(u))?u:null}
-function setWho(avail){var t=document.querySelector('.tab[data-tab="who"]');if(t)t.classList.toggle("hide",!avail)}
+function setWho(avail){var t=document.querySelector('.tab[data-tab="who"]');if(t)t.classList.toggle("hide",!avail);tabsEl.classList.toggle("who-on",!!avail)}
 function whoReset(layout,slide){
   tabNow="who"; got=true; cur=null; slots={};
   hideSkel(); $("#content").innerHTML=""; $("#empty").style.display="none"; $("#scroll").scrollTop=0;
@@ -400,6 +406,12 @@ function refReset(tab,slide){
   skeleton();
   if(slide) startSlide(slide);
 }
+function headingDup(heading, text){
+  var h=String(heading||"").replace(/\s+/g," ").trim().toLowerCase();
+  var t=String(text||"").replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim().toLowerCase();
+  if(!h||!t)return false;
+  return t.indexOf(h)===0 || h.indexOf(t)===0;
+}
 function refShow(payload){
   hideSkel();
   var c=$("#content"); c.innerHTML="";
@@ -416,7 +428,7 @@ function refShow(payload){
     card.dataset.lookup=h.lookup||"";
     var t=el("div","rt"); t.innerHTML=h.snippet||h.body||h.title||""; card.appendChild(t);
     var meta=[]; if(h.author)meta.push(h.author);
-    if(h.heading)meta.unshift(h.heading);
+    if(h.heading && !headingDup(h.heading, h.body||h.snippet||""))meta.unshift(h.heading);
     if(meta.length)card.appendChild(el("div","ra",meta.join(" · ")));
     var src=el("div","rs");
     src.appendChild(document.createTextNode(h.source||""));

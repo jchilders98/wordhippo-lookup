@@ -6,7 +6,7 @@ import Cocoa
 final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
     private static let headerHeight: CGFloat = 34
 
-    private let panel = FloatingPanel(contentRect: NSRect(x: 0, y: 0, width: 380, height: 520),
+    private let panel = FloatingPanel(contentRect: NSRect(x: 0, y: 0, width: 420, height: 520),
                                       styleMask: [.borderless, .nonactivatingPanel],
                                       backing: .buffered,
                                       defer: false)
@@ -73,7 +73,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
     // MARK: Setup
 
     private func buildUI() {
-        let size = Settings.panelFrame?.size ?? NSSize(width: 380, height: 520)
+        let size = Settings.panelFrame?.size ?? NSSize(width: 420, height: 520)
         panel.setContentSize(size)
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
@@ -623,15 +623,16 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         case .missingDatabase:
             empty = "Reference library is not installed."
         case .noHits, .emptyQuery:
-            empty = tab == .quotes ? "No quotes for this word." : "No lore entries for this word."
+            empty = tab == .quotes ? "No quotes for this word." : "No Phrase & Fable entries for this word."
         case .error(let m):
             empty = m
         case .ok:
             break
         }
+        let kind: ReferenceKind = (tab == .quotes) ? .quote : .lore
         let hits: [[String: Any]] = result.hits.map { h in
             [
-                "heading": h.title,
+                "heading": ReferenceCard.heading(kind: kind, title: h.title, body: h.body),
                 "author": h.author,
                 "snippet": h.snippet,
                 "body": h.body,
