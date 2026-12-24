@@ -114,6 +114,9 @@ section.who h3 .st{font-weight:500;letter-spacing:0;text-transform:none;font-siz
 .refcard .rs{margin-top:2px;color:var(--dim);font-size:10.5px}
 .refcard .rs a{color:var(--acc);cursor:pointer}
 .refnote{color:var(--dim);font-size:11px;margin:8px 0 2px}
+.qc{margin:8px 0;padding:10px;border-radius:8px;background:var(--chip)}
+.qc .ql{display:block;height:9px;border-radius:5px;margin:0 0 7px;background:linear-gradient(90deg,var(--chip) 25%,var(--chip-h) 50%,var(--chip) 75%);background-size:200% 100%;animation:sh 1.1s linear infinite}
+.qc .ql.s{width:42%;height:8px;margin:0}
 </style></head>
 <body>
 <div id="wrap">
@@ -153,6 +156,15 @@ function skeleton(){
   w.forEach(function(x){var b=document.createElement("span");b.className="bar";b.style.width=x+"px";s.appendChild(b)});
 }
 function hideSkel(){var s=$("#skel"); s.style.display="none"; s.innerHTML=""}
+function quoteSkeleton(){
+  var s=$("#skel"); s.innerHTML=""; s.style.display="block";
+  for(var i=0;i<3;i++){
+    var c=document.createElement("div"); c.className="qc";
+    [92,78,64].forEach(function(w){var l=document.createElement("span");l.className="ql";l.style.width=w+"%";c.appendChild(l)});
+    var a=document.createElement("span"); a.className="ql s"; c.appendChild(a);
+    s.appendChild(c);
+  }
+}
 
 function newSec(title){
   var el=document.createElement("section");
@@ -403,7 +415,7 @@ function refReset(tab,slide){
   tabNow=tab; got=true; cur=null;
   hideSkel(); $("#content").innerHTML=""; $("#empty").style.display="none"; $("#scroll").scrollTop=0;
   Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){t.classList.toggle("on",t.dataset.tab===tab)});
-  skeleton();
+  if(tab==="wikiquote") quoteSkeleton(); else skeleton();
   if(slide) startSlide(slide);
 }
 function headingDup(heading, text){

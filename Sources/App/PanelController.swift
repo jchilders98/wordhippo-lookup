@@ -611,8 +611,24 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
                 self.renderReference(result, tab: tab)
             }
         case .wikiquote:
-            if wikiquotePage != nil || wikiquoteError != nil {
+            switch WikiquoteTabPhase.afterClick(pageReady: wikiquotePage != nil, error: wikiquoteError) {
+            case .ready, .empty, .error:
                 renderWikiquote()
+            case .loading, .idle:
+                // Prefetch still running: stay on the quote-card skeleton and
+                // attach to the in-flight fetch so a completed/empty/error
+                // result always clears the skeleton.
+                wikiquote.fetch(word: currentWord, synonyms: cachedSynonyms(for: currentWord)) { [weak self] result in
+                    guard let self = self, self.currentReference == .wikiquote else { return }
+                    switch result {
+                    case .success(let page):
+                        self.wikiquotePage = page
+                        self.wikiquoteError = nil
+                    case .failure(let err):
+                        self.wikiquoteError = err.message
+                    }
+                    self.renderWikiquote()
+                }
             }
         }
     }

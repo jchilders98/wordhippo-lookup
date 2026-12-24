@@ -315,5 +315,36 @@ if let searchData = try? Data(contentsOf: URL(fileURLWithPath: "\(wqDir)/wikiquo
     check(false, "noisy search/category fixtures missing")
 }
 
+print("== Wikiquote festive / fetch gate / tab state")
+check(WikiquoteParser.pageURLRequest(title: "festive") != nil, "festive topic URL builds")
+let festiveMissing = WikiquotePage(title: "Festive", url: "", quotes: [], missing: true)
+check(!WikiquoteResolver.isCuratedTopicPage(festiveMissing), "festive has no curated Wikiquote topic page")
+let festiveSyn = WikiquoteResolver.topSynonyms(["merry", "holiday", "celebratory"], excluding: "festive")
+check(festiveSyn == ["merry", "holiday"], "festive synonym fallback uses top 1–2 WordHippo synonyms")
+
+let gate = WikiquoteSynonymGate()
+gate.beginWait()
+check(gate.isWaiting, "festive fetch waits for synonyms after topic miss")
+let won = gate.provide(["merry", "holiday"])
+check(won == ["merry", "holiday"], "in-flight synonym arrival resumes the festive fetch")
+check(gate.timeout() == nil, "timeout after synonym resume is a no-op")
+check(!gate.isWaiting, "gate is idle after synonym resume")
+
+let gate2 = WikiquoteSynonymGate()
+gate2.beginWait()
+check(gate2.provide([]) == nil, "empty synonym list does not resume early")
+let timed = gate2.timeout()
+check(timed != nil && timed!.isEmpty, "synonym wait timeout resumes with empty synonyms")
+check(gate2.provide(["merry"]) == nil, "late synonyms after timeout do not double-resume")
+
+check(WikiquoteTabPhase.afterClick(pageReady: false, error: nil) == .loading, "clicking Wikiquote during prefetch stays loading")
+check(WikiquoteTabPhase.afterClick(pageReady: true, error: nil) == .ready, "clicking Wikiquote after prefetch success renders immediately")
+check(WikiquoteTabPhase.afterClick(pageReady: false, error: "Wikiquote timed out.") == .error("Wikiquote timed out."), "clicking Wikiquote after prefetch error renders immediately")
+check(WikiquoteTabPhase.afterFetch(success: true, quoteCount: 0, error: nil) == .empty("No Wikiquote quotes for this word."), "empty festive result clears loading")
+check(WikiquoteTabPhase.afterFetch(success: false, quoteCount: 0, error: "You appear to be offline.") == .error("You appear to be offline."), "offline error clears loading")
+check(WikiquoteTabPhase.afterFetch(success: false, quoteCount: 0, error: WikiquoteError.timeout.message) == .error("Wikiquote timed out."), "timeout error clears loading")
+check(WikiquoteFetchLimits.totalTimeout >= 6 && WikiquoteFetchLimits.totalTimeout <= 8, "festive fetch has a 6–8 s hard timeout")
+check(WikiquoteError.timeout.message == "Wikiquote timed out.", "timeout message is user-facing")
+
 print(failures == 0 ? "ALL PASSED" : "\(failures) FAILURE(S)")
 exit(failures == 0 ? 0 : 1)
