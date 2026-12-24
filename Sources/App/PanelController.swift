@@ -28,6 +28,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         var name: String
         var kind: NameKind
         var wiki: String?
+        var roleHint: String? = nil
     }
     private struct HistoryEntry {
         var word: String
@@ -198,7 +199,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         results.setWhoAvailable(nameGuess != nil)
         if let g = nameGuess {
             DebugLog.log("name detected \"\(g.name)\" kind=\(g.kind.rawValue)")
-            whoLookup(WhoRef(name: g.name, kind: g.kind, wiki: nil), pushCurrent: false, slide: 0)
+            whoLookup(WhoRef(name: g.name, kind: g.kind, wiki: nil, roleHint: g.roleHint), pushCurrent: false, slide: 0)
         } else {
             setReplaceHint()
             lookup(word: word, tab: currentTab, pushCurrent: false, slide: 0)
@@ -215,7 +216,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
                         DebugLog.log("entity check confirmed \"\(g.name)\" kind=\(g.kind.rawValue)")
                         self.nameGuess = g
                         self.results.setWhoAvailable(true)
-                        self.whoLookup(WhoRef(name: g.name, kind: g.kind, wiki: nil), pushCurrent: true, slide: 0)
+                        self.whoLookup(WhoRef(name: g.name, kind: g.kind, wiki: nil, roleHint: g.roleHint), pushCurrent: true, slide: 0)
                     } else {
                         DebugLog.log("entity check declined \"\(pending)\"")
                     }
@@ -304,7 +305,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         results.setHint("Who is this? Sourced facts only · click anything to open its source")
         results.whoReset(layout: WhoLookup.layout(for: ref.kind), slide: slide)
         let myToken = token
-        let job = WhoLookup(name: ref.name, kind: ref.kind, wikiTitle: ref.wiki,
+        let job = WhoLookup(name: ref.name, kind: ref.kind, wikiTitle: ref.wiki, roleHint: ref.roleHint,
             onLayout: { [weak self] l in
                 guard let self = self, self.token == myToken else { return }
                 self.results.whoLayout(l)
@@ -325,13 +326,14 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         guard who == nil else { return }
         let name = nameGuess?.name ?? NameDetector.clean(selectionText)
         guard !name.isEmpty else { return }
-        whoLookup(WhoRef(name: name, kind: nameGuess?.kind ?? .unknown, wiki: nil), pushCurrent: true, slide: 0)
+        whoLookup(WhoRef(name: name, kind: nameGuess?.kind ?? .unknown, wiki: nil, roleHint: nameGuess?.roleHint), pushCurrent: true, slide: 0)
     }
 
     func resultsView(_ view: ResultsView, whoLookup name: String) {
         let n = NameDetector.clean(name)
         guard !n.isEmpty else { return }
-        whoLookup(WhoRef(name: n, kind: NameDetector.detect(n)?.kind ?? .unknown, wiki: nil), pushCurrent: true, slide: 0)
+        let detected = NameDetector.detect(n)
+        whoLookup(WhoRef(name: n, kind: detected?.kind ?? .unknown, wiki: nil, roleHint: detected?.roleHint), pushCurrent: true, slide: 0)
     }
 
     func resultsView(_ view: ResultsView, whoPick wikiTitle: String) {

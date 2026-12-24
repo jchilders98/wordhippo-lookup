@@ -9,6 +9,7 @@ enum NameKind: String { case person, organization, unknown }
 struct NameGuess {
     var name: String
     var kind: NameKind
+    var roleHint: String? = nil
 }
 
 enum NameDetector {
@@ -26,11 +27,6 @@ enum NameDetector {
         "media", "press", "magazine", "review", "times", "tribune", "herald", "gazette", "insider", "partners",
         "capital", "holdings", "pharmaceuticals", "pharma", "technologies", "systems", "industries", "watch",
         "initiative", "research", "policy", "studies", "congress", "senate", "house", "army", "navy", "force"
-    ]
-    private static let honorifics: Set<String> = [
-        "dr", "dr.", "mr", "mr.", "mrs", "mrs.", "ms", "ms.", "prof", "prof.", "professor", "sen", "sen.", "senator",
-        "rep", "rep.", "gov", "gov.", "governor", "judge", "justice", "gen", "gen.", "rev", "rev.", "sir", "dame",
-        "president", "secretary", "mayor", "commissioner"
     ]
     private static let suffixes: Set<String> = ["jr", "jr.", "sr", "sr.", "ii", "iii", "iv", "md", "m.d.", "phd", "ph.d.", "esq", "esq."]
     private static let commonCaps: Set<String> = ["I", "OK", "TV", "AM", "PM", "AI", "ID", "PS", "OR", "US", "UK", "EU", "USA", "COVID", "DNA", "RNA", "FAQ", "CEO", "GDP"]
@@ -54,14 +50,18 @@ enum NameDetector {
     /// Name without honorifics / suffixes ("Dr. Jay Bhattacharya, MD" -> "Jay Bhattacharya").
     static func personCore(_ name: String) -> [String] {
         var t = name.replacingOccurrences(of: ",", with: " ").split(separator: " ").map(String.init)
-        while let f = t.first, honorifics.contains(f.lowercased()), t.count > 1 { t.removeFirst() }
+        while let f = t.first, NameHonorifics.isHonorific(f), t.count > 1 { t.removeFirst() }
         while let l = t.last, suffixes.contains(l.lowercased()), t.count > 1 { t.removeLast() }
         return t
     }
 
     static func detect(_ raw: String) -> NameGuess? {
         guard !raw.contains("\n") else { return nil }
-        let name = clean(raw)
+        let cleaned = clean(raw)
+        guard cleaned.count >= 2, cleaned.count <= 70 else { return nil }
+        let stripped = NameHonorifics.stripLeading(in: cleaned)
+        let name = stripped.name
+        let roleHint = stripped.roleHint
         guard name.count >= 2, name.count <= 70 else { return nil }
         let tokens = name.split(separator: " ").map(String.init)
         guard (1...7).contains(tokens.count) else { return nil }
@@ -86,22 +86,23 @@ enum NameDetector {
             }
             if hasOrgWord { return nil }                                   // "Congress" etc. — too generic alone
             // A dictionary word that happens to start a sentence ("However", "Happy") is not a name.
-            if isDictionaryWord(w.lowercased()) { return nil }
+            if roleHint == nil, isDictionaryWord(w.lowercased()) { return nil }
             let tag = tagKind(w)
+            if roleHint != nil { return NameGuess(name: w, kind: .person, roleHint: roleHint) }
             if tag == .place { return nil }
             return NameGuess(name: w, kind: tag == .organization ? .organization : (tag == .person ? .person : .unknown))
         }
 
         let tag = tagKind(name)
-        if tag == .place && !hasOrgWord { return nil }
-        if tag == .organization || hasOrgWord { return NameGuess(name: name, kind: .organization) }
+        if roleHint == nil, tag == .place && !hasOrgWord { return nil }
+        if tag == .organization || hasOrgWord { return NameGuess(name: name, kind: .organization, roleHint: roleHint) }
         let person = personCore(name).joined(separator: " ")      // "Dr. Jay Bhattacharya, MD" -> "Jay Bhattacharya"
-        if tag == .person { return NameGuess(name: person, kind: .person) }
+        if tag == .person || roleHint != nil { return NameGuess(name: person, kind: .person, roleHint: roleHint) }
         // Untagged Title Case: treat as a name unless every word is an ordinary dictionary word
         // ("Happy Birthday", "Big Pharma").
         let core = significant.map { $0.lowercased().trimmingCharacters(in: .punctuationCharacters) }
         if core.allSatisfy({ isDictionaryWord($0) }) { return nil }
-        return NameGuess(name: significant.count <= 4 ? person : name, kind: significant.count <= 4 ? .person : .unknown)
+        return NameGuess(name: significant.count <= 4 ? person : name, kind: significant.count <= 4 ? .person : .unknown, roleHint: roleHint)
     }
 
     private enum Tag { case person, organization, place, none }
@@ -152,7 +153,9 @@ enum NameDetector {
     /// and sentence-start function words are excluded so WordHippo is not delayed.
     static func isEntityCheckCandidate(_ raw: String) -> Bool {
         guard !raw.contains("\n") else { return false }
-        let name = clean(raw)
+        let cleaned = clean(raw)
+        guard cleaned.count >= 2, cleaned.count <= 70 else { return false }
+        let name = NameHonorifics.stripLeading(in: cleaned).name
         guard name.count >= 2, name.count <= 70 else { return false }
         guard let first = name.first, first.isUppercase else { return false }
         let tokens = name.split(separator: " ").map(String.init)

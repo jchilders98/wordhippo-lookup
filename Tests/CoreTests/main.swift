@@ -363,5 +363,43 @@ check(WikiquoteTabPhase.afterFetch(success: false, quoteCount: 0, error: Wikiquo
 check(WikiquoteFetchLimits.totalTimeout >= 6 && WikiquoteFetchLimits.totalTimeout <= 8, "festive fetch has a 6–8 s hard timeout")
 check(WikiquoteError.timeout.message == "Wikiquote timed out.", "timeout message is user-facing")
 
+func honorificNameCore(_ raw: String) -> (core: String, role: String?)? {
+    let stripped = NameHonorifics.stripLeading(in: raw)
+    let name = stripped.name
+    guard let first = name.first, first.isUppercase else { return nil }
+    let tokens = name.split(separator: " ").map(String.init)
+    let connectors: Set<String> = ["of", "the", "for", "and", "&", "de", "da", "del", "della", "di", "du", "van", "von", "der", "den",
+                                   "la", "le", "al", "bin", "y", "on", "in", "at", "to", "st.", "e"]
+    let significant = tokens.filter { !connectors.contains($0.lowercased()) }
+    guard !significant.isEmpty else { return nil }
+    for w in significant {
+        guard let c = w.first(where: { $0.isLetter }), c.isUppercase else { return nil }
+    }
+    return (significant.joined(separator: " "), stripped.roleHint)
+}
+
+check(honorificNameCore("judge VanDyke")?.core == "VanDyke" && honorificNameCore("judge VanDyke")?.role == "judge", "lowercase judge VanDyke is a person core")
+check(honorificNameCore("senator Rubio")?.core == "Rubio" && honorificNameCore("senator Rubio")?.role == "senator", "lowercase senator Rubio is a person core")
+check(honorificNameCore("dr. Fauci")?.core == "Fauci" && honorificNameCore("dr. Fauci")?.role == "doctor", "lowercase dr. Fauci is a person core")
+check(honorificNameCore("justice Thomas")?.core == "Thomas" && honorificNameCore("justice Thomas")?.role == "justice", "lowercase justice Thomas is a person core")
+check(honorificNameCore("governor DeSantis")?.core == "DeSantis" && honorificNameCore("governor DeSantis")?.role == "governor", "lowercase governor DeSantis is a person core")
+check(honorificNameCore("president Trump")?.core == "Trump" && honorificNameCore("president Trump")?.role == "president", "lowercase president Trump is a person core")
+check(honorificNameCore("Judge VanDyke")?.core == "VanDyke", "capitalized Judge VanDyke still strips to VanDyke")
+check(honorificNameCore("judge a book") == nil, "judge a book is not a name")
+check(honorificNameCore("the judge said") == nil, "the judge said is not a name")
+check(NameHonorifics.stripLeading(in: "judge").roleHint == nil, "a lone honorific is not stripped")
+
+let vanDykePages: [[String: Any]] = [
+    ["title": "Matthew VanDyke", "description": "American military advisor and filmmaker"],
+    ["title": "Lawrence VanDyke", "description": "American judge (born 1972)"]
+]
+let plainVanDyke = WikiMatch.choose(query: "VanDyke", pages: vanDykePages)
+check(plainVanDyke.best == nil, "VanDyke without a role hint does not auto-pick among two people")
+let judged = WikiMatch.choose(query: "VanDyke", pages: vanDykePages, roleHint: "judge")
+check(judged.best == "Lawrence VanDyke", "role hint judge prefers Lawrence VanDyke")
+check(judged.alternatives.contains(where: { $0["wiki"] == "Matthew VanDyke" }), "Matthew VanDyke remains an alternative")
+let judgedTitle = WikiMatch.choose(query: "VanDyke", pages: vanDykePages, roleHint: "Judge")
+check(judgedTitle.best == "Lawrence VanDyke", "capitalized Judge hint still prefers Lawrence VanDyke")
+
 print(failures == 0 ? "ALL PASSED" : "\(failures) FAILURE(S)")
 exit(failures == 0 ? 0 : 1)
