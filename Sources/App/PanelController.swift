@@ -257,12 +257,6 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         }
     }
 
-    private func cachedSynonyms(for word: String) -> [String] {
-        let key = WordUtil.cacheKey(word: word, tab: .synonyms)
-        guard let events = cache.get(key)?.events else { return [] }
-        return WikiquoteResolver.synonyms(from: events, excluding: word)
-    }
-
     /// Silent WordHippo synonyms fetch used only when the synonym cache is cold.
     /// Does not touch the WordHippo tab UI.
     private func fetchSynonymsInBackground(word: String, token my: Int) {
@@ -609,7 +603,6 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         case .quotes, .lore:
             let kind: ReferenceKind = (tab == .quotes) ? .quote : .lore
             relatedShown = false
-            lastReferenceTab = tab
             let syns = referenceSynonyms(for: currentWord)
             referenceStore.searchWithBackfill(query: currentWord, synonyms: syns, kind: kind, token: myToken) { [weak self] tok, exact, related, matched in
                 guard let self = self, self.token == tok, self.currentReference == tab else { return }
