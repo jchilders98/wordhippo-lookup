@@ -1,0 +1,25 @@
+{
+  "batchcomplete": "",
+  "query": {
+    "redirects": [
+      { "from": "Happy", "to": "Happiness" }
+    ],
+    "pages": {
+      "126432": {
+        "pageid": 126432,
+        "ns": 0,
+        "title": "Happiness",
+        "fullurl": "https://en.wikiquote.org/wiki/Happiness",
+        "revisions": [
+          {
+            "slots": {
+              "main": {
+                "*": "== Quotes ==\n* True happiness is of a retired nature, and an enemy to pomp and noise.\n** Joseph Addison, The Spectator\n* Happiness depends upon ourselves.\n** Aristotle, Nicomachean Ethics\n"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

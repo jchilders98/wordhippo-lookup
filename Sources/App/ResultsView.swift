@@ -13,6 +13,9 @@ protocol ResultsViewDelegate: AnyObject {
     func resultsViewDidSelectWho(_ view: ResultsView)
     func resultsView(_ view: ResultsView, whoLookup name: String)
     func resultsView(_ view: ResultsView, whoPick wikiTitle: String)
+    func resultsView(_ view: ResultsView, didSelectReference tab: ReferenceTab)
+    func resultsView(_ view: ResultsView, copyReference text: String)
+    func resultsView(_ view: ResultsView, showReferenceMenu copy: String, lookup: String, at point: CGPoint)
 }
 
 /// WKWebView that accepts the very first click (the panel never becomes key, so every click is a "first" click)
@@ -22,6 +25,7 @@ final class ClickThroughWebView: WKWebView {
     /// Word under the pointer, kept current by the page's mouseover messages (lets right-click act synchronously).
     var hoveredWord: (text: String, lookup: String)?
     var contextHandler: ((String, String, CGPoint) -> Void)?
+    var referenceContextHandler: ((String, String, CGPoint) -> Void)?
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { return true }
     override var mouseDownCanMoveWindow: Bool { return false }
@@ -47,9 +51,13 @@ final class ClickThroughWebView: WKWebView {
         let hovered = hoveredWord?.text
         evaluateJavaScript("WH.hit(\(p.x),\(y))") { [weak self] result, error in
             guard let self = self else { return }
-            if let arr = result as? [String], arr.count == 2 {
+            if let arr = result as? [String], arr.count >= 2 {
                 DebugLog.log("rightMouseDown at (\(Int(p.x)),\(Int(y))) hit=\(arr[0]) hovered=\(hovered ?? "nil")\(hovered != nil && hovered != arr[0] ? " (stale hover ignored)" : "")")
-                self.contextHandler?(arr[0], arr[1], CGPoint(x: p.x, y: y))
+                if arr.count >= 3 && arr[2] == "ref" {
+                    self.referenceContextHandler?(arr[0], arr[1], CGPoint(x: p.x, y: y))
+                } else {
+                    self.contextHandler?(arr[0], arr[1], CGPoint(x: p.x, y: y))
+                }
             } else {
                 DebugLog.log("rightMouseDown at (\(Int(p.x)),\(Int(y))): no word under pointer (\(error?.localizedDescription ?? "ok")) hovered=\(hovered ?? "nil")")
             }
@@ -152,6 +160,10 @@ final class ResultsView: NSObject, WKNavigationDelegate {
             guard let self = self else { return }
             self.delegate?.resultsView(self, showMenuForText: text, lookup: lookup, at: point)
         }
+        webView.referenceContextHandler = { [weak self] copy, lookup, point in
+            guard let self = self else { return }
+            self.delegate?.resultsView(self, showReferenceMenu: copy, lookup: lookup, at: point)
+        }
         // Transparent background so the panel's vibrancy shows through. Guarded: it is a private KVC key.
         if webView.responds(to: NSSelectorFromString("_setDrawsBackground:")) {
             webView.setValue(false, forKey: "drawsBackground")
@@ -223,6 +235,19 @@ final class ResultsView: NSObject, WKNavigationDelegate {
 
     func whoSection(_ section: [String: Any]) { run("WH.whoSection(\(Self.json(section)))") }
 
+    func refReset(tab: ReferenceTab, slide: Int) {
+        queue.removeAll()
+        run("WH.refReset(\(Self.js(tab.rawValue)),\(slide))")
+    }
+
+    func refShow(_ payload: [String: Any]) {
+        run("WH.refShow(\(Self.json(payload)))")
+    }
+
+    func refAppendRelated(_ payload: [String: Any]) {
+        run("WH.refAppendRelated(\(Self.json(payload)))")
+    }
+
     static func json(_ obj: Any) -> String {
         guard JSONSerialization.isValidJSONObject(obj),
               let d = try? JSONSerialization.data(withJSONObject: obj), let s = String(data: d, encoding: .utf8) else { return "null" }
@@ -281,6 +306,8 @@ final class ResultsView: NSObject, WKNavigationDelegate {
                 delegate?.resultsViewDidSelectWho(self)
             } else if let raw = body["tab"] as? String, let tab = LookupTab(rawValue: raw) {
                 delegate?.resultsView(self, didSelectTab: tab)
+            } else if let raw = body["tab"] as? String, let tab = ReferenceTab(rawValue: raw) {
+                delegate?.resultsView(self, didSelectReference: tab)
             }
         case "lookup":
             if let w = body["word"] as? String { delegate?.resultsView(self, lookup: w) }
@@ -314,6 +341,8 @@ final class ResultsView: NSObject, WKNavigationDelegate {
             if let n = body["name"] as? String { delegate?.resultsView(self, whoLookup: n) }
         case "whoPick":
             if let w = body["wiki"] as? String { delegate?.resultsView(self, whoPick: w) }
+        case "copyRef":
+            if let t = body["text"] as? String { delegate?.resultsView(self, copyReference: t) }
         case "access":
             delegate?.resultsViewDidRequestOpenAccessSettings(self)
         default:

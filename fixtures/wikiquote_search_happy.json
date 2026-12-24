@@ -1,0 +1,59 @@
+{
+  "batchcomplete": "",
+  "continue": {
+    "sroffset": 5,
+    "continue": "-||"
+  },
+  "query": {
+    "searchinfo": {
+      "totalhits": 9693
+    },
+    "search": [
+      {
+        "ns": 0,
+        "title": "Happiness",
+        "pageid": 126432,
+        "size": 86207,
+        "wordcount": 11999,
+        "snippet": "make you <span class=\"searchmatch\">happy</span>?\u201d he asked. \u201cI don\u2019t know what <span class=\"searchmatch\">happy</span> means anymore. I thought I was <span class=\"searchmatch\">happy</span> with Chuck and he was cheating on me. Isn\u2019t <span class=\"searchmatch\">happy</span> just our capacity",
+        "timestamp": "2026-12-03T17:20:29Z"
+      },
+      {
+        "ns": 0,
+        "title": "Happy Rhodes",
+        "pageid": 128987,
+        "size": 14453,
+        "wordcount": 1624,
+        "snippet": "<span class=\"searchmatch\">Happy</span> Tyler Rhodes (born Kimberley Tyler Rhodes on 9 August 1965) is an American singer, songwriter, and electronic musician with a four-octave vocal",
+        "timestamp": "2026-04-08T13:56:43Z"
+      },
+      {
+        "ns": 0,
+        "title": "Happy Days",
+        "pageid": 10589,
+        "size": 25532,
+        "wordcount": 3050,
+        "snippet": "<span class=\"searchmatch\">Happy</span> Days (1974\u20131984) was a popular United States television sitcom on the ABC television network about the Cunningham family who lives through the 1950&#039;s",
+        "timestamp": "2024-11-19T21:30:46Z"
+      },
+      {
+        "ns": 0,
+        "title": "Happy Feet",
+        "pageid": 38669,
+        "size": 13674,
+        "wordcount": 1839,
+        "snippet": "<span class=\"searchmatch\">Happy</span> Feet is a 2006 film about a penguin who can&#039;t sing, in a society which finds soul mates through song. Instead, he can dance, leading to friction",
+        "timestamp": "2026-11-13T15:21:08Z"
+      },
+      {
+        "ns": 0,
+        "title": "The Happy Cricket",
+        "pageid": 151684,
+        "size": 13165,
+        "wordcount": 1950,
+        "snippet": "The <span class=\"searchmatch\">Happy</span> Cricket is a Brazilian animation film made in 2001 about Christopher, <span class=\"searchmatch\">happy</span>, a guitar-playing, and music-loving cricket who must save a star",
+        "timestamp": "2020-11-16T21:45:18Z"
+      }
+    ]
+  }
+}

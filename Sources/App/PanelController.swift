@@ -6,7 +6,7 @@ import Cocoa
 final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
     private static let headerHeight: CGFloat = 34
 
-    private let panel = FloatingPanel(contentRect: NSRect(x: 0, y: 0, width: 380, height: 520),
+    private let panel = FloatingPanel(contentRect: NSRect(x: 0, y: 0, width: 420, height: 520),
                                       styleMask: [.borderless, .nonactivatingPanel],
                                       backing: .buffered,
                                       defer: false)
@@ -28,11 +28,13 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         var name: String
         var kind: NameKind
         var wiki: String?
+        var roleHint: String? = nil
     }
     private struct HistoryEntry {
         var word: String
         var tab: LookupTab
         var who: WhoRef? = nil
+        var reference: ReferenceTab? = nil
     }
     private var who: WhoRef?                  // non-nil while the panel shows "Who is this?"
     private var whoJob: WhoLookup?
@@ -40,6 +42,16 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
 
     private var currentWord = ""
     private var currentTab: LookupTab = Settings.lastTab
+    private var currentReference: ReferenceTab?   // Quotes / Lore / Wikiquote; never written to Settings.lastTab
+    private let referenceStore = SQLiteReferenceStore()
+    private let wikiquote = WikiquoteClient.shared
+    private var wikiquotePage: WikiquotePage?
+    private var wikiquoteError: String?
+    private var wikiquoteToken = 0
+    private var synonymJob: LookupJob?
+    private var liveSynonyms: [String] = []
+    private var lastReferenceExact: ReferenceSearchResult?
+    private var relatedShown = false
     private var backStack: [HistoryEntry] = []
     private var forwardStack: [HistoryEntry] = []
     private var job: LookupJob?
@@ -64,7 +76,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
     // MARK: Setup
 
     private func buildUI() {
-        let size = Settings.panelFrame?.size ?? NSSize(width: 380, height: 520)
+        let size = Settings.panelFrame?.size ?? NSSize(width: 420, height: 520)
         panel.setContentSize(size)
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
@@ -162,7 +174,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
     /// Opens the HTTP connection ahead of time (WKWebView is already loading its local page).
     func prewarm() { client.prewarm(); WhoHTTP.shared.prewarm() }
 
-    func clearCache() { cache.clear(); WhoHTTP.shared.clear() }
+    func clearCache() { cache.clear(); WhoHTTP.shared.clear(); wikiquote.clearCache() }
 
     // MARK: Presenting
 
@@ -175,15 +187,19 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         forwardStack = []
         currentWord = ""
         who = nil
+        currentReference = nil
+        wikiquotePage = nil
+        wikiquoteError = nil
         showPanel()
         refreshAccessBanner()
+        prefetchWikiquote(word: word, synonyms: cachedSynonyms(for: word))
         // Remember where the word sits in the target app, so Replace can verify / restore it later.
         DispatchQueue.main.async { [weak self] in self?.replacer.rememberSelection(in: target) }
         nameGuess = Settings.detectNames ? NameDetector.detect(raw) : nil
         results.setWhoAvailable(nameGuess != nil)
         if let g = nameGuess {
             DebugLog.log("name detected \"\(g.name)\" kind=\(g.kind.rawValue)")
-            whoLookup(WhoRef(name: g.name, kind: g.kind, wiki: nil), pushCurrent: false, slide: 0)
+            whoLookup(WhoRef(name: g.name, kind: g.kind, wiki: nil, roleHint: g.roleHint), pushCurrent: false, slide: 0)
         } else {
             setReplaceHint()
             lookup(word: word, tab: currentTab, pushCurrent: false, slide: 0)
@@ -200,7 +216,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
                         DebugLog.log("entity check confirmed \"\(g.name)\" kind=\(g.kind.rawValue)")
                         self.nameGuess = g
                         self.results.setWhoAvailable(true)
-                        self.whoLookup(WhoRef(name: g.name, kind: g.kind, wiki: nil), pushCurrent: true, slide: 0)
+                        self.whoLookup(WhoRef(name: g.name, kind: g.kind, wiki: nil, roleHint: g.roleHint), pushCurrent: true, slide: 0)
                     } else {
                         DebugLog.log("entity check declined \"\(pending)\"")
                     }
@@ -217,7 +233,56 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
     private var currentEntry: HistoryEntry? {
         if let w = who { return HistoryEntry(word: w.name, tab: currentTab, who: w) }
         guard !currentWord.isEmpty else { return nil }
-        return HistoryEntry(word: currentWord, tab: currentTab, who: nil)
+        return HistoryEntry(word: currentWord, tab: currentTab, who: nil, reference: currentReference)
+    }
+
+    /// Fire-and-forget: never blocks panel show or the WordHippo stream.
+    private func prefetchWikiquote(word: String, synonyms: [String] = []) {
+        wikiquoteToken += 1
+        let my = wikiquoteToken
+        liveSynonyms = synonyms
+        synonymJob?.cancel(); synonymJob = nil
+        wikiquote.fetch(word: word, synonyms: synonyms) { [weak self] result in
+            guard let self = self, self.wikiquoteToken == my else { return }
+            switch result {
+            case .success(let page):
+                self.wikiquotePage = page
+                self.wikiquoteError = nil
+            case .failure(let err):
+                self.wikiquoteError = err.message
+            }
+            if self.currentReference == .wikiquote { self.renderWikiquote() }
+        }
+        if synonyms.isEmpty && currentTab != .synonyms {
+            fetchSynonymsInBackground(word: word, token: my)
+        }
+    }
+
+    /// Silent WordHippo synonyms fetch used only when the synonym cache is cold.
+    /// Does not touch the WordHippo tab UI.
+    private func fetchSynonymsInBackground(word: String, token my: Int) {
+        synonymJob = client.lookup(
+            word: word,
+            tab: .synonyms,
+            onEvents: { [weak self] events in
+                guard let self = self, self.wikiquoteToken == my else { return }
+                let more = WikiquoteResolver.synonyms(from: events, excluding: word, limit: ReferenceBackfill.synonymLimit)
+                for s in more where !self.liveSynonyms.contains(where: { $0.lowercased() == s.lowercased() }) {
+                    self.liveSynonyms.append(s)
+                }
+                if self.liveSynonyms.count >= 2 {
+                    self.noteSynonymsArrived(self.liveSynonyms)
+                }
+            },
+            onFinish: { [weak self] result in
+                guard let self = self, self.wikiquoteToken == my else { return }
+                self.synonymJob = nil
+                if case .success(let all) = result, !all.isEmpty {
+                    self.cache.put(WordUtil.cacheKey(word: word, tab: .synonyms), events: all)
+                    let syn = WikiquoteResolver.synonyms(from: all, excluding: word, limit: ReferenceBackfill.synonymLimit)
+                    if !syn.isEmpty { self.noteSynonymsArrived(syn) }
+                }
+            })
     }
 
     // MARK: Who is this?
@@ -231,14 +296,16 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         whoJob?.cancel()
         token += 1
         who = ref
+        currentReference = nil
         currentWord = ref.name
+        prefetchWikiquote(word: ref.name, synonyms: cachedSynonyms(for: ref.name))
         titleLabel.stringValue = ref.wiki ?? ref.name
         pill.setWord(ref.name)
         updateHistoryButtons()
         results.setHint("Who is this? Sourced facts only · click anything to open its source")
         results.whoReset(layout: WhoLookup.layout(for: ref.kind), slide: slide)
         let myToken = token
-        let job = WhoLookup(name: ref.name, kind: ref.kind, wikiTitle: ref.wiki,
+        let job = WhoLookup(name: ref.name, kind: ref.kind, wikiTitle: ref.wiki, roleHint: ref.roleHint,
             onLayout: { [weak self] l in
                 guard let self = self, self.token == myToken else { return }
                 self.results.whoLayout(l)
@@ -259,13 +326,14 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         guard who == nil else { return }
         let name = nameGuess?.name ?? NameDetector.clean(selectionText)
         guard !name.isEmpty else { return }
-        whoLookup(WhoRef(name: name, kind: nameGuess?.kind ?? .unknown, wiki: nil), pushCurrent: true, slide: 0)
+        whoLookup(WhoRef(name: name, kind: nameGuess?.kind ?? .unknown, wiki: nil, roleHint: nameGuess?.roleHint), pushCurrent: true, slide: 0)
     }
 
     func resultsView(_ view: ResultsView, whoLookup name: String) {
         let n = NameDetector.clean(name)
         guard !n.isEmpty else { return }
-        whoLookup(WhoRef(name: n, kind: NameDetector.detect(n)?.kind ?? .unknown, wiki: nil), pushCurrent: true, slide: 0)
+        let detected = NameDetector.detect(n)
+        whoLookup(WhoRef(name: n, kind: detected?.kind ?? .unknown, wiki: nil, roleHint: detected?.roleHint), pushCurrent: true, slide: 0)
     }
 
     func resultsView(_ view: ResultsView, whoPick wikiTitle: String) {
@@ -399,9 +467,11 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         who = nil
         whoJob?.cancel()
         whoJob = nil
+        currentReference = nil
         currentWord = word
         currentTab = tab
         Settings.lastTab = tab
+        prefetchWikiquote(word: word, synonyms: cachedSynonyms(for: word))
         titleLabel.stringValue = word
         pill.setWord(word)
         updateHistoryButtons()
@@ -426,6 +496,10 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
                 guard let self = self, self.token == myToken else { return }
                 received += events.count
                 if cached == nil { self.results.append(events) }
+                if tab == .synonyms {
+                    let syn = WikiquoteResolver.synonyms(from: events, excluding: word, limit: ReferenceBackfill.synonymLimit)
+                    if !syn.isEmpty { self.noteSynonymsArrived(syn) }
+                }
             },
             onFinish: { [weak self] result in
                 guard let self = self, self.token == myToken else { return }
@@ -433,6 +507,10 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
                 switch result {
                 case .success(let all):
                     if !all.isEmpty { self.cache.put(key, events: all) }
+                    if tab == .synonyms {
+                        let syn = WikiquoteResolver.synonyms(from: all, excluding: word, limit: ReferenceBackfill.synonymLimit)
+                        if !syn.isEmpty { self.noteSynonymsArrived(syn) }
+                    }
                     if let c = cached {
                         if !all.isEmpty && all != c.events { self.results.replaceAll(all) }
                     } else {
@@ -475,6 +553,11 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
 
     private func open(_ e: HistoryEntry, slide: Int) {
         if let w = e.who { whoLookup(w, pushCurrent: false, slide: slide) }
+        else if let r = e.reference {
+            currentWord = e.word
+            currentTab = e.tab
+            showReference(r, slide: slide)
+        }
         else { lookup(word: e.word, tab: e.tab, pushCurrent: false, slide: slide) }
     }
 
@@ -493,8 +576,184 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
             lookup(word: word, tab: tab, pushCurrent: true, slide: 0)
             return
         }
+        if currentReference != nil {
+            lookup(word: currentWord, tab: tab, pushCurrent: true, slide: 0)
+            return
+        }
         guard tab != currentTab, !currentWord.isEmpty else { return }
         lookup(word: currentWord, tab: tab, pushCurrent: false, slide: 0)
+    }
+
+    func resultsView(_ view: ResultsView, didSelectReference tab: ReferenceTab) {
+        guard !currentWord.isEmpty else { return }
+        if currentReference == tab { return }
+        if let cur = currentEntry { backStack.append(cur); forwardStack.removeAll() }
+        showReference(tab, slide: 0)
+    }
+
+    private func showReference(_ tab: ReferenceTab, slide: Int) {
+        who = nil
+        whoJob?.cancel(); whoJob = nil
+        job?.cancel(); job = nil
+        currentReference = tab
+        updateHistoryButtons()
+        results.setHint("Click a card to copy · right-click for Copy or Look up on WordHippo")
+        results.refReset(tab: tab, slide: slide)
+        token += 1
+        let myToken = token
+        switch tab {
+        case .quotes, .lore:
+            let kind: ReferenceKind = (tab == .quotes) ? .quote : .lore
+            relatedShown = false
+            let syns = referenceSynonyms(for: currentWord)
+            referenceStore.searchWithBackfill(query: currentWord, synonyms: syns, kind: kind, token: myToken) { [weak self] tok, exact, related, matched in
+                guard let self = self, self.token == tok, self.currentReference == tab else { return }
+                self.lastReferenceExact = exact
+                self.renderReference(exact, tab: tab, related: related, matched: matched)
+            }
+        case .wikiquote:
+            switch WikiquoteTabPhase.afterClick(pageReady: wikiquotePage != nil, error: wikiquoteError) {
+            case .ready, .empty, .error:
+                renderWikiquote()
+            case .loading, .idle:
+                // Prefetch still running: stay on the quote-card skeleton and
+                // attach to the in-flight fetch so a completed/empty/error
+                // result always clears the skeleton.
+                wikiquote.fetch(word: currentWord, synonyms: cachedSynonyms(for: currentWord)) { [weak self] result in
+                    guard let self = self, self.currentReference == .wikiquote else { return }
+                    switch result {
+                    case .success(let page):
+                        self.wikiquotePage = page
+                        self.wikiquoteError = nil
+                    case .failure(let err):
+                        self.wikiquoteError = err.message
+                    }
+                    self.renderWikiquote()
+                }
+            }
+        }
+    }
+
+    private func referenceSynonyms(for word: String) -> [String] {
+        let cached = cachedSynonyms(for: word, limit: ReferenceBackfill.synonymLimit)
+        if !cached.isEmpty { return cached }
+        return ReferenceBackfill.cleanSynonyms(liveSynonyms, excluding: word)
+    }
+
+    private func cachedSynonyms(for word: String, limit: Int = 2) -> [String] {
+        let key = WordUtil.cacheKey(word: word, tab: .synonyms)
+        guard let events = cache.get(key)?.events else { return [] }
+        return WikiquoteResolver.synonyms(from: events, excluding: word, limit: limit)
+    }
+
+    private func noteSynonymsArrived(_ synonyms: [String]) {
+        guard !synonyms.isEmpty else { return }
+        for s in synonyms where !liveSynonyms.contains(where: { $0.lowercased() == s.lowercased() }) {
+            liveSynonyms.append(s)
+        }
+        wikiquote.provideSynonyms(word: currentWord, synonyms: Array(synonyms.prefix(2)))
+        maybeBackfillVisibleReference()
+    }
+
+    private func maybeBackfillVisibleReference() {
+        guard let tab = currentReference, tab == .quotes || tab == .lore else { return }
+        guard let exact = lastReferenceExact, exact.hits.count < ReferenceBackfill.sparseThreshold else { return }
+        guard !relatedShown else { return }
+        let syns = referenceSynonyms(for: currentWord)
+        guard !syns.isEmpty else { return }
+        let kind: ReferenceKind = (tab == .quotes) ? .quote : .lore
+        let myToken = token
+        referenceStore.searchWithBackfill(query: currentWord, synonyms: syns, kind: kind, token: myToken) { [weak self] tok, _, related, matched in
+            guard let self = self, self.token == tok, self.currentReference == tab else { return }
+            guard !related.isEmpty else { return }
+            self.relatedShown = true
+            self.results.refAppendRelated([
+                "header": ReferenceBackfill.relatedHeader(matched) ?? "Related",
+                "hits": self.cardPayloads(related, tab: tab),
+            ])
+        }
+    }
+
+    private func cardPayloads(_ hits: [ReferenceHit], tab: ReferenceTab) -> [[String: Any]] {
+        let kind: ReferenceKind = (tab == .quotes) ? .quote : .lore
+        return hits.map { h in
+            let clean = h.cleanedMarkup()
+            return [
+                "heading": ReferenceCard.heading(kind: kind, title: clean.title, body: clean.body),
+                "author": clean.author,
+                "snippet": clean.snippet,
+                "body": clean.body,
+                "source": clean.source,
+                "copy": clean.clipboardText,
+                "lookup": currentWord,
+            ]
+        }
+    }
+
+    private func renderReference(_ result: ReferenceSearchResult, tab: ReferenceTab, related: [ReferenceHit] = [], matched: [String] = []) {
+        var empty = "No results for this word."
+        switch result.status {
+        case .missingDatabase:
+            empty = "Reference library is not installed."
+        case .noHits, .emptyQuery:
+            empty = tab == .quotes ? "No quotes for this word." : "No Phrase & Fable entries for this word."
+        case .error(let m):
+            empty = m
+        case .ok:
+            break
+        }
+        if result.hits.isEmpty && !related.isEmpty { empty = "" }
+        var payload: [String: Any] = [
+            "hits": cardPayloads(result.hits, tab: tab),
+            "empty": result.hits.isEmpty && related.isEmpty ? empty : empty,
+        ]
+        if !related.isEmpty {
+            relatedShown = true
+            payload["related"] = cardPayloads(related, tab: tab)
+            payload["relatedHeader"] = ReferenceBackfill.relatedHeader(matched) ?? "Related"
+        }
+        results.refShow(payload)
+    }
+
+    private func renderWikiquote() {
+        if let page = wikiquotePage {
+            let hits = WikiquoteParser.hits(from: page, query: currentWord).map { h -> [String: Any] in
+                [
+                    "heading": "",
+                    "author": h.author,
+                    "snippet": h.snippet,
+                    "body": h.body,
+                    "source": h.source,
+                    "copy": h.clipboardText,
+                    "lookup": currentWord,
+                    "url": h.sourceURL ?? page.url,
+                ]
+            }
+            results.refShow([
+                "hits": hits,
+                "empty": "No Wikiquote quotes for this word.",
+                "note": WikiquoteResolver.headerNote(page: page),
+            ])
+        } else if let err = wikiquoteError {
+            results.refShow(["hits": [], "empty": err])
+        }
+    }
+
+    func resultsView(_ view: ResultsView, copyReference text: String) {
+        guard !text.isEmpty else { return }
+        Replacer.writeClipboard(text)
+        results.toast("Copied")
+    }
+
+    func resultsView(_ view: ResultsView, showReferenceMenu copy: String, lookup: String, at point: CGPoint) {
+        var items: [[String: Any]] = [
+            ["label": "Copy", "action": "copyRef", "arg": copy, "bold": true]
+        ]
+        let word = lookup.isEmpty ? currentWord : lookup
+        if !word.isEmpty {
+            items.append(["label": "Look up on WordHippo", "action": "lookup", "arg": word])
+        }
+        results.showMenu(at: point, items: items)
     }
 
     func resultsView(_ view: ResultsView, lookup word: String) {
@@ -505,6 +764,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
 
     func resultsViewDidRequestRetry(_ view: ResultsView) {
         if let w = who { whoLookup(w, pushCurrent: false, slide: 0); return }
+        if let r = currentReference { showReference(r, slide: 0); return }
         guard !currentWord.isEmpty else { return }
         lookup(word: currentWord, tab: currentTab, pushCurrent: false, slide: 0)
     }
@@ -546,6 +806,9 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
             Replacer.writeClipboard(arg)
             DebugLog.log("copy \"\(arg)\" clipboard now=\"\(NSPasteboard.general.string(forType: .string) ?? "nil")\"")
             results.toast("Copied “\(arg)”")
+        case "copyRef":
+            Replacer.writeClipboard(arg)
+            results.toast("Copied")
         case "lookup":
             lookup(word: WordUtil.normalize(arg), tab: currentTab, pushCurrent: true, slide: 0)
         case "open":
