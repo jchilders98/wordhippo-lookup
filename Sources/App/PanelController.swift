@@ -47,6 +47,8 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
     private var wikiquotePage: WikiquotePage?
     private var wikiquoteError: String?
     private var wikiquoteToken = 0
+    private var synonymJob: LookupJob?
+    private var liveSynonyms: [String] = []
     private var backStack: [HistoryEntry] = []
     private var forwardStack: [HistoryEntry] = []
     private var job: LookupJob?
@@ -187,7 +189,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         wikiquoteError = nil
         showPanel()
         refreshAccessBanner()
-        prefetchWikiquote(word: word)
+        prefetchWikiquote(word: word, synonyms: cachedSynonyms(for: word))
         // Remember where the word sits in the target app, so Replace can verify / restore it later.
         DispatchQueue.main.async { [weak self] in self?.replacer.rememberSelection(in: target) }
         nameGuess = Settings.detectNames ? NameDetector.detect(raw) : nil
@@ -232,10 +234,12 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
     }
 
     /// Fire-and-forget: never blocks panel show or the WordHippo stream.
-    private func prefetchWikiquote(word: String) {
+    private func prefetchWikiquote(word: String, synonyms: [String] = []) {
         wikiquoteToken += 1
         let my = wikiquoteToken
-        wikiquote.fetch(word: word) { [weak self] result in
+        liveSynonyms = synonyms
+        synonymJob?.cancel(); synonymJob = nil
+        wikiquote.fetch(word: word, synonyms: synonyms) { [weak self] result in
             guard let self = self, self.wikiquoteToken == my else { return }
             switch result {
             case .success(let page):
@@ -246,6 +250,42 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
             }
             if self.currentReference == .wikiquote { self.renderWikiquote() }
         }
+        if synonyms.isEmpty && currentTab != .synonyms {
+            fetchSynonymsInBackground(word: word, token: my)
+        }
+    }
+
+    private func cachedSynonyms(for word: String) -> [String] {
+        let key = WordUtil.cacheKey(word: word, tab: .synonyms)
+        guard let events = cache.get(key)?.events else { return [] }
+        return WikiquoteResolver.synonyms(from: events, excluding: word)
+    }
+
+    /// Silent WordHippo synonyms fetch used only when the synonym cache is cold.
+    /// Does not touch the WordHippo tab UI.
+    private func fetchSynonymsInBackground(word: String, token my: Int) {
+        synonymJob = client.lookup(
+            word: word,
+            tab: .synonyms,
+            onEvents: { [weak self] events in
+                guard let self = self, self.wikiquoteToken == my else { return }
+                let more = WikiquoteResolver.synonyms(from: events, excluding: word, limit: 4)
+                for s in more where !self.liveSynonyms.contains(where: { $0.lowercased() == s.lowercased() }) {
+                    self.liveSynonyms.append(s)
+                }
+                if self.liveSynonyms.count >= 2 {
+                    self.wikiquote.provideSynonyms(word: word, synonyms: Array(self.liveSynonyms.prefix(2)))
+                }
+            },
+            onFinish: { [weak self] result in
+                guard let self = self, self.wikiquoteToken == my else { return }
+                self.synonymJob = nil
+                if case .success(let all) = result, !all.isEmpty {
+                    self.cache.put(WordUtil.cacheKey(word: word, tab: .synonyms), events: all)
+                    let syn = WikiquoteResolver.synonyms(from: all, excluding: word)
+                    if !syn.isEmpty { self.wikiquote.provideSynonyms(word: word, synonyms: syn) }
+                }
+            })
     }
 
     // MARK: Who is this?
@@ -261,7 +301,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         who = ref
         currentReference = nil
         currentWord = ref.name
-        prefetchWikiquote(word: ref.name)
+        prefetchWikiquote(word: ref.name, synonyms: cachedSynonyms(for: ref.name))
         titleLabel.stringValue = ref.wiki ?? ref.name
         pill.setWord(ref.name)
         updateHistoryButtons()
@@ -433,7 +473,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         currentWord = word
         currentTab = tab
         Settings.lastTab = tab
-        prefetchWikiquote(word: word)
+        prefetchWikiquote(word: word, synonyms: cachedSynonyms(for: word))
         titleLabel.stringValue = word
         pill.setWord(word)
         updateHistoryButtons()
@@ -458,6 +498,10 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
                 guard let self = self, self.token == myToken else { return }
                 received += events.count
                 if cached == nil { self.results.append(events) }
+                if tab == .synonyms {
+                    let syn = WikiquoteResolver.synonyms(from: events, excluding: word, limit: 4)
+                    if !syn.isEmpty { self.wikiquote.provideSynonyms(word: word, synonyms: syn) }
+                }
             },
             onFinish: { [weak self] result in
                 guard let self = self, self.token == myToken else { return }
@@ -465,6 +509,10 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
                 switch result {
                 case .success(let all):
                     if !all.isEmpty { self.cache.put(key, events: all) }
+                    if tab == .synonyms {
+                        let syn = WikiquoteResolver.synonyms(from: all, excluding: word)
+                        if !syn.isEmpty { self.wikiquote.provideSynonyms(word: word, synonyms: syn) }
+                    }
                     if let c = cached {
                         if !all.isEmpty && all != c.events { self.results.replaceAll(all) }
                     } else {
@@ -612,7 +660,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
             results.refShow([
                 "hits": hits,
                 "empty": "No Wikiquote quotes for this word.",
-                "note": "From Wikiquote · CC BY-SA · \(page.title)",
+                "note": WikiquoteResolver.headerNote(page: page),
             ])
         } else if let err = wikiquoteError {
             results.refShow(["hits": [], "empty": err])

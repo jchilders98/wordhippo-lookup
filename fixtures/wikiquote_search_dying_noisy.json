@@ -1,0 +1,12 @@
+{
+  "query": {
+    "search": [
+      { "title": "Die Hard with a Vengeance", "snippet": "die" },
+      { "title": "Die Hard 2: Die Harder", "snippet": "die" },
+      { "title": "Death", "snippet": "dying" },
+      { "title": "Happy Days (TV series)", "snippet": "happy" },
+      { "title": "Dying Light (video game)", "snippet": "dying" },
+      { "title": "Spirited Away (film)", "snippet": "away" }
+    ]
+  }
+}

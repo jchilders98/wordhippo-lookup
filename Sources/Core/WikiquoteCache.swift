@@ -19,7 +19,7 @@ final class WikiquoteCache {
         self.ttl = ttl
         if let dir = directory {
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            fileURL = dir.appendingPathComponent("wikiquote-v1.json")
+            fileURL = dir.appendingPathComponent("wikiquote-v2.json")
         } else {
             fileURL = nil
         }

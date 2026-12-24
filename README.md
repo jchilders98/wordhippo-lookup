@@ -293,7 +293,7 @@ Sources/Core/     Foundation-only, unit-tested on Linux + macOS
   ResultCache.swift   in-memory + ~/Library/Caches/com.jeffchilders.wordhippolookup/results-v1.json (150 entries)
   ReferenceModels.swift / ReferenceQuery.swift / SQLiteReferenceStore.swift
                       Quotes & Lore FTS5 (opened lazily on first Quotes/Lore click)
-  WikiquoteParser.swift / WikiquoteCache.swift / HistoryRouting.swift
+  WikiquoteParser.swift / WikiquoteResolver.swift / WikiquoteCache.swift / HistoryRouting.swift
 Sources/App/      AppKit
   main.swift, AppDelegate.swift   menu bar, Services provider, hot key, permission flow
   NameDetector.swift, WhoLookup.swift, WhoHTTP.swift   "Who is this?" detection, sources, TTL cache
@@ -323,7 +323,7 @@ After a lookup the tab strip also offers **Quotes**, **Lore**, and **Wikiquote**
 |---|---|---|
 | Quotes | Bartlett's Familiar Quotations, 9th ed. (Project Gutenberg #27889), offline FTS5 | First click of Quotes/Lore opens `reference.sqlite` on a background queue. Launch and WordHippo lookups never touch SQLite. |
 | Lore | Brewer's Dictionary of Phrase and Fable (Internet Archive OCR `dictionaryofphra01brew` + `dictionaryofphra02brew`), Bulfinch's Mythology (#4928), Aesop's Fables (#11339) | same store, `kind='lore'` |
-| Wikiquote | Live MediaWiki API (`en.wikiquote.org`) | Fetch starts in the background as soon as `present(selection:)` runs, so the tab is usually warm. Cached on disk under `~/Library/Caches/com.jeffchilders.wordhippolookup/wikiquote`. Offline/timeout falls back to a stale cache when one exists. |
+| Wikiquote | Live MediaWiki API (`en.wikiquote.org`) | Fetch starts in the background as soon as `present(selection:)` runs. Curated topic pages (redirects followed) are tried first; if the word has none, the top 1–2 WordHippo synonyms are tried without blocking the WordHippo tab, then a search fallback that filters TV/film/game pages. `Misattributed` / `Disputed` / `Unsourced` / `Dialogue` / `See also` / `External links` sections are stripped. Cached under `~/Library/Caches/com.jeffchilders.wordhippolookup/wikiquote`. |
 
 FTS5 uses `unicode61 remove_diacritics 2` (no Porter stemming — `dying` does not match `Seedy`), prefix queries (`word*`), and BM25 with a strong title/headword boost. `detail=column` keeps the DB smaller while snippets stay readable.
 

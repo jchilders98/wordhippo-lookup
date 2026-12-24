@@ -10,6 +10,17 @@ struct WikiquotePage: Equatable, Codable {
     var url: String
     var quotes: [WikiquoteQuote]
     var missing: Bool
+    /// Set when a WordHippo synonym topic page is shown instead of the searched word.
+    var topicLabel: String? = nil
+    /// Original title when Wikiquote redirected (Happy → Happiness).
+    var redirectedFrom: String? = nil
+}
+
+struct WikiquoteSearchHit: Equatable {
+    var title: String
+    var categories: [String]
+    var snippet: String
+    var index: Int
 }
 
 /// Parses Wikiquote MediaWiki API JSON: search hits, page wikitext, extracts.
@@ -31,7 +42,7 @@ enum WikiquoteParser {
             URLQueryItem(name: "format", value: "json"),
             URLQueryItem(name: "list", value: "search"),
             URLQueryItem(name: "srsearch", value: query),
-            URLQueryItem(name: "srlimit", value: "5"),
+            URLQueryItem(name: "srlimit", value: "10"),
             URLQueryItem(name: "srprop", value: "snippet"),
         ]
         return c?.url
@@ -52,11 +63,68 @@ enum WikiquoteParser {
         return c?.url
     }
 
-    static func parseSearch(_ data: Data) -> [String] {
+    static func categoriesURL(titles: [String]) -> URL? {
+        guard !titles.isEmpty else { return nil }
+        var c = URLComponents(string: apiBase)
+        c?.queryItems = [
+            URLQueryItem(name: "action", value: "query"),
+            URLQueryItem(name: "format", value: "json"),
+            URLQueryItem(name: "prop", value: "categories|info"),
+            URLQueryItem(name: "cllimit", value: "50"),
+            URLQueryItem(name: "clshow", value: "!hidden"),
+            URLQueryItem(name: "inprop", value: "url"),
+            URLQueryItem(name: "redirects", value: "1"),
+            URLQueryItem(name: "titles", value: titles.joined(separator: "|")),
+        ]
+        return c?.url
+    }
+
+    static func parseRedirects(_ data: Data) -> [(from: String, to: String)] {
         guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let query = obj["query"] as? [String: Any],
-              let search = query["search"] as? [[String: Any]] else { return [] }
-        return search.compactMap { $0["title"] as? String }
+              let redirects = query["redirects"] as? [[String: Any]] else { return [] }
+        return redirects.compactMap { r in
+            guard let f = r["from"] as? String, let t = r["to"] as? String else { return nil }
+            return (f, t)
+        }
+    }
+
+    static func parseSearch(_ data: Data) -> [String] {
+        return parseSearchHits(data).map { $0.title }
+    }
+
+    static func parseSearchHits(_ data: Data) -> [WikiquoteSearchHit] {
+        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let query = obj["query"] as? [String: Any] else { return [] }
+        if let search = query["search"] as? [[String: Any]] {
+            return search.enumerated().compactMap { i, row in
+                guard let title = row["title"] as? String else { return nil }
+                return WikiquoteSearchHit(title: title, categories: [], snippet: row["snippet"] as? String ?? "", index: i)
+            }
+        }
+        if let pages = query["pages"] as? [String: Any] {
+            var hits: [WikiquoteSearchHit] = []
+            for (_, raw) in pages {
+                guard let page = raw as? [String: Any], let title = page["title"] as? String else { continue }
+                let cats = (page["categories"] as? [[String: Any]] ?? []).compactMap { $0["title"] as? String }
+                let idx = page["index"] as? Int ?? hits.count
+                hits.append(WikiquoteSearchHit(title: title, categories: cats, snippet: "", index: idx))
+            }
+            return hits.sorted { $0.index < $1.index }
+        }
+        return []
+    }
+
+    static func parseCategories(_ data: Data) -> [String: [String]] {
+        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let query = obj["query"] as? [String: Any],
+              let pages = query["pages"] as? [String: Any] else { return [:] }
+        var out: [String: [String]] = [:]
+        for (_, raw) in pages {
+            guard let page = raw as? [String: Any], let title = page["title"] as? String else { continue }
+            out[title] = (page["categories"] as? [[String: Any]] ?? []).compactMap { $0["title"] as? String }
+        }
+        return out
     }
 
     static func parsePage(_ data: Data) -> WikiquotePage {
@@ -65,6 +133,7 @@ enum WikiquoteParser {
               let pages = query["pages"] as? [String: Any] else {
             return WikiquotePage(title: "", url: "", quotes: [], missing: true)
         }
+        let redirectedFrom = parseRedirects(data).first?.from
         for (_, raw) in pages {
             guard let page = raw as? [String: Any] else { continue }
             if page["missing"] != nil {
@@ -83,10 +152,12 @@ enum WikiquoteParser {
             }
             if wikitext.isEmpty, let extract = page["extract"] as? String {
                 let quotes = quotesFromExtract(extract)
-                return WikiquotePage(title: title, url: url, quotes: quotes, missing: quotes.isEmpty)
+                return WikiquotePage(title: title, url: url, quotes: quotes, missing: quotes.isEmpty,
+                                     redirectedFrom: redirectedFrom)
             }
             let quotes = quotesFromWikitext(wikitext)
-            return WikiquotePage(title: title, url: url, quotes: quotes, missing: false)
+            return WikiquotePage(title: title, url: url, quotes: quotes, missing: false,
+                                 redirectedFrom: redirectedFrom)
         }
         return WikiquotePage(title: "", url: "", quotes: [], missing: true)
     }
@@ -97,7 +168,7 @@ enum WikiquoteParser {
         var quotes: [WikiquoteQuote] = []
         var current: String?
         var attrib: [String] = []
-        var skipSection = false
+        var skipLevel: Int? = nil
 
         func flush() {
             guard let text = current else { return }
@@ -113,12 +184,16 @@ enum WikiquoteParser {
             let line = String(rawLine).trimmingCharacters(in: .whitespaces)
             if line.hasPrefix("==") {
                 flush()
-                let heading = line.replacingOccurrences(of: "=", with: "").trimmingCharacters(in: .whitespaces).lowercased()
-                skipSection = heading.contains("see also") || heading.contains("external link")
-                    || heading.contains("external links")
+                let level = headingLevel(line)
+                let heading = line.replacingOccurrences(of: "=", with: "").trimmingCharacters(in: .whitespaces)
+                if let skip = skipLevel {
+                    if level > skip { continue }          // subsection of an excluded heading
+                    skipLevel = nil                       // left the excluded section
+                }
+                if isExcludedHeading(heading) { skipLevel = level }
                 continue
             }
-            if skipSection { continue }
+            if skipLevel != nil { continue }
             if line.hasPrefix("[[File:") || line.hasPrefix("[[Image:") || line.hasPrefix("{{") { continue }
             if line.hasPrefix("**") {
                 if current != nil {
@@ -139,10 +214,22 @@ enum WikiquoteParser {
     static func quotesFromExtract(_ extract: String) -> [WikiquoteQuote] {
         var quotes: [WikiquoteQuote] = []
         let blocks = extract.components(separatedBy: "\n\n")
+        var skipLevel: Int? = nil
         for block in blocks {
             let lines = block.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-            guard let first = lines.first, first.count >= 24 else { continue }
-            if first.hasPrefix("==") { continue }
+            guard let first = lines.first else { continue }
+            if first.hasPrefix("==") {
+                let level = headingLevel(first)
+                let heading = first.replacingOccurrences(of: "=", with: "").trimmingCharacters(in: .whitespaces)
+                if let skip = skipLevel {
+                    if level > skip { continue }
+                    skipLevel = nil
+                }
+                if isExcludedHeading(heading) { skipLevel = level }
+                continue
+            }
+            if skipLevel != nil { continue }
+            if first.count < 24 { continue }
             let attrib = lines.dropFirst().prefix(2).joined(separator: " · ")
             if isUsableQuote(first) {
                 quotes.append(WikiquoteQuote(text: first, attribution: attrib))
@@ -202,6 +289,21 @@ enum WikiquoteParser {
         t = t.replacingOccurrences(of: "&nbsp;", with: " ")
         t = WordUtil.decodeEntities(t)
         return t.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).joined(separator: " ")
+    }
+
+    static func headingLevel(_ line: String) -> Int {
+        var n = 0
+        for c in line {
+            if c == "=" { n += 1 } else { break }
+        }
+        return max(n, 2)
+    }
+
+    /// Case-insensitive heading match for noisy Wikiquote sections.
+    static func isExcludedHeading(_ heading: String) -> Bool {
+        let h = heading.lowercased()
+        let needles = ["misattributed", "disputed", "unsourced", "dialogue", "see also", "external links", "external link"]
+        return needles.contains { h == $0 || h.hasPrefix($0 + " ") || h.hasSuffix(" " + $0) || h.hasPrefix($0) }
     }
 
     static func isUsableQuote(_ s: String) -> Bool {

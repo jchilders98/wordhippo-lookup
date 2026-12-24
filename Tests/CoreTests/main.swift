@@ -230,5 +230,78 @@ let fb2 = WikiquoteFallback.resolve(fresh: nil, stale: nil, networkError: "Wikiq
 check(fb2.page == nil && fb2.message == "Wikiquote timed out.", "timeout with empty cache")
 try? FileManager.default.removeItem(at: wqCacheDir)
 
+print("== Wikiquote anti-noise")
+if let data = try? Data(contentsOf: URL(fileURLWithPath: "\(wqDir)/wikiquote_redirect_happy.json")) {
+    let redirects = WikiquoteParser.parseRedirects(data)
+    check(redirects.contains(where: { $0.from == "Happy" && $0.to == "Happiness" }), "redirect Happy → Happiness")
+    let page = WikiquoteParser.parsePage(data)
+    check(page.title == "Happiness" && !page.missing, "redirected topic page title is Happiness")
+    check(page.redirectedFrom == "Happy", "page records redirectedFrom Happy")
+    check(page.quotes.contains(where: { $0.attribution.contains("Addison") }), "redirected topic page keeps attributed quotes")
+    check(WikiquoteResolver.isCuratedTopicPage(page), "redirect target counts as curated topic page")
+} else {
+    check(false, "wikiquote_redirect_happy.json missing")
+}
+
+if let text = try? String(contentsOf: URL(fileURLWithPath: "\(wqDir)/wikiquote_noisy_sections.wikitext"), encoding: .utf8) {
+    let quotes = WikiquoteParser.quotesFromWikitext(text)
+    let blob = quotes.map { $0.text }.joined(separator: "\n")
+    check(quotes.contains(where: { $0.text.contains("retired nature") }), "keeps sourced quote")
+    check(quotes.contains(where: { $0.text.contains("meaning and the purpose") }), "keeps later clean section after excluded ones")
+    check(!blob.lowercased().contains("misattributed line"), "strips Misattributed")
+    check(!blob.lowercased().contains("nested misattributed"), "strips Misattributed subsection")
+    check(!blob.lowercased().contains("disputed attribution"), "strips Disputed")
+    check(!blob.lowercased().contains("unsourced viral"), "strips Unsourced")
+    check(!blob.lowercased().contains("dialogue transcript"), "strips Dialogue")
+    check(!blob.lowercased().contains("nested dialogue"), "strips Dialogue subsection")
+    check(!blob.lowercased().contains("see also happiness"), "strips See also")
+    check(!blob.lowercased().contains("external links should never"), "strips External links")
+    check(WikiquoteParser.isExcludedHeading("MISATTRIBUTED"), "excluded heading match is case-insensitive")
+} else {
+    check(false, "wikiquote_noisy_sections.wikitext missing")
+}
+
+let syns = WikiquoteResolver.topSynonyms(["joyful", "merry", "gleeful"], excluding: "gleeful")
+check(syns == ["joyful", "merry"], "top 1–2 synonyms exclude the searched word")
+let candidates = WikiquoteResolver.topicCandidates(word: "gleeful", synonyms: ["joyful", "merry", "cheerful"])
+check(candidates == ["gleeful", "joyful", "merry"], "topic candidates: word then 1–2 synonyms")
+let joyPage = WikiquotePage(title: "Joy", url: "https://en.wikiquote.org/wiki/Joy",
+                            quotes: [WikiquoteQuote(text: "Joy is the happiness of the soul.", attribution: "Someone")],
+                            missing: false)
+let annotated = WikiquoteResolver.annotate(joyPage, query: "gleeful", usedSynonym: "joyful")
+check(annotated.topicLabel == "Joy", "synonym topic page gets topic label")
+check(WikiquoteResolver.headerNote(page: annotated).contains("Topic: Joy"), "header shows Topic: Joy")
+let flattery = WikiquoteResolver.annotate(
+    WikiquotePage(title: "Flattery", url: "https://en.wikiquote.org/wiki/Flattery",
+                  quotes: [WikiquoteQuote(text: "Flattery is the food of fools.", attribution: "Swift")],
+                  missing: false),
+    query: "sycophancy", usedSynonym: "flattery")
+check(WikiquoteResolver.headerNote(page: flattery).contains("Topic: Flattery"), "header shows Topic: Flattery")
+let same = WikiquoteResolver.annotate(joyPage, query: "Joy", usedSynonym: nil)
+check(same.topicLabel == nil, "direct topic page has no synonym label")
+let fromEvents = WikiquoteResolver.synonyms(from: [
+    .word(text: "joyful", lookup: "joyful", more: false),
+    .word(text: "merry", lookup: "merry", more: false),
+    .word(text: "gleeful", lookup: "gleeful", more: false),
+    .word(text: "OK", lookup: "ok", more: true)
+], excluding: "gleeful")
+check(fromEvents == ["joyful", "merry"], "synonyms from WordHippo events skip more-chips and the query")
+
+if let searchData = try? Data(contentsOf: URL(fileURLWithPath: "\(wqDir)/wikiquote_search_dying_noisy.json")),
+   let catData = try? Data(contentsOf: URL(fileURLWithPath: "\(wqDir)/wikiquote_categories_dying.json")) {
+    var hits = WikiquoteParser.parseSearchHits(searchData)
+    let cats = WikiquoteParser.parseCategories(catData)
+    hits = hits.map { h in var x = h; x.categories = cats[h.title] ?? []; return x }
+    check(WikiquoteResolver.isNoisyTitle("Happy Days (TV series)"), "TV series title suffix is noisy")
+    check(WikiquoteResolver.isNoisyTitle("Spirited Away (film)"), "film title suffix is noisy")
+    check(WikiquoteResolver.isNoisyCategories(["Category:1995 American films"]), "film categories are noisy")
+    let ranked = WikiquoteResolver.rankSearchHits(hits, query: "dying")
+    check(ranked.first?.title == "Death", "search fallback prefers Death over Die Hard films (got \(ranked.first?.title ?? "nil"))")
+    check(!ranked.contains(where: { WikiquoteResolver.isNoisyTitle($0.title) }), "noisy TV/film/game titles filtered from fallback")
+    check(WikiquoteResolver.bestSearchTitle(hits, query: "dying") == "Death", "best search title is Death")
+} else {
+    check(false, "noisy search/category fixtures missing")
+}
+
 print(failures == 0 ? "ALL PASSED" : "\(failures) FAILURE(S)")
 exit(failures == 0 ? 0 : 1)

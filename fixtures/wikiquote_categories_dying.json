@@ -1,0 +1,43 @@
+{
+  "query": {
+    "pages": {
+      "1": {
+        "title": "Die Hard with a Vengeance",
+        "categories": [
+          { "title": "Category:1995 American films" },
+          { "title": "Category:Action thriller films" }
+        ]
+      },
+      "2": {
+        "title": "Die Hard 2: Die Harder",
+        "categories": [
+          { "title": "Category:1990 American films" }
+        ]
+      },
+      "3": {
+        "title": "Death",
+        "categories": [
+          { "title": "Category:Death" }
+        ]
+      },
+      "4": {
+        "title": "Happy Days (TV series)",
+        "categories": [
+          { "title": "Category:American television sitcoms" }
+        ]
+      },
+      "5": {
+        "title": "Dying Light (video game)",
+        "categories": [
+          { "title": "Category:Video games" }
+        ]
+      },
+      "6": {
+        "title": "Spirited Away (film)",
+        "categories": [
+          { "title": "Category:Anime films" }
+        ]
+      }
+    }
+  }
+}
