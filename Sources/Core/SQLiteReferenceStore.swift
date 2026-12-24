@@ -86,8 +86,7 @@ final class SQLiteReferenceStore {
         """
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK, let stmt = stmt else {
-            let msg = String(cString: sqlite3_errmsg(db))
-            return ReferenceSearchResult(hits: [], status: .error(msg), elapsedMs: ms(since: t0))
+            return ReferenceSearchResult(hits: [], status: .error(Self.errmsg(db)), elapsedMs: ms(since: t0))
         }
         defer { sqlite3_finalize(stmt) }
         let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
@@ -137,7 +136,7 @@ final class SQLiteReferenceStore {
         var handle: OpaquePointer?
         let flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX
         if sqlite3_open_v2(path, &handle, flags, nil) != SQLITE_OK {
-            openError = handle.flatMap { String(cString: sqlite3_errmsg($0)) } ?? "open failed"
+            openError = handle.map { Self.errmsg($0) } ?? "open failed"
             if let handle = handle { sqlite3_close(handle) }
             return nil
         }
@@ -146,8 +145,18 @@ final class SQLiteReferenceStore {
     }
 
     private func col(_ stmt: OpaquePointer, _ i: Int32) -> String {
-        guard let c = sqlite3_column_text(stmt, i) else { return "" }
-        return String(cString: c)
+        return Self.utf8CString(sqlite3_column_text(stmt, i))
+    }
+
+    /// macOS imports SQLite text pointers as `UnsafePointer<UInt8>`; Linux may use
+    /// `UnsafePointer<CChar>`. Rebind through raw memory so Swift 5 accepts both.
+    private static func utf8CString<T>(_ raw: UnsafePointer<T>?) -> String {
+        guard let raw = raw else { return "" }
+        return String(cString: UnsafeRawPointer(raw).assumingMemoryBound(to: CChar.self))
+    }
+
+    private static func errmsg(_ db: OpaquePointer) -> String {
+        return utf8CString(sqlite3_errmsg(db))
     }
 
     private func ms(since t0: Date) -> Double {

@@ -246,7 +246,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
                 self.wikiquotePage = page
                 self.wikiquoteError = nil
             case .failure(let err):
-                self.wikiquoteError = err
+                self.wikiquoteError = err.message
             }
             if self.currentReference == .wikiquote { self.renderWikiquote() }
         }

@@ -12,7 +12,7 @@ final class WikiquoteClient {
     private let session: URLSession
     private let cache: WikiquoteCache
     private let lock = NSLock()
-    private var inflight: [String: [(Result<WikiquotePage, String>) -> Void]] = [:]
+    private var inflight: [String: [(Result<WikiquotePage, WikiquoteError>) -> Void]] = [:]
     private var pendingSynonyms: [String: [String]] = [:]
     private var synonymWaiters: [String: () -> Void] = [:]
 
@@ -43,7 +43,7 @@ final class WikiquoteClient {
     }
 
     /// Non-blocking. Completions run on the main queue.
-    func fetch(word: String, synonyms: [String] = [], completion: @escaping (Result<WikiquotePage, String>) -> Void) {
+    func fetch(word: String, synonyms: [String] = [], completion: @escaping (Result<WikiquotePage, WikiquoteError>) -> Void) {
         let key = WikiquoteCache.key(word)
         if let hit = cache.get(word) {
             DispatchQueue.main.async { completion(.success(hit.page)) }
@@ -117,21 +117,21 @@ final class WikiquoteClient {
 
     private func searchFallback(word: String, key: String) {
         guard let search = WikiquoteParser.searchURL(query: word) else {
-            finish(key: key, result: offlineFallback(word: word, error: "No Wikiquote page for this word."))
+            finish(key: key, result: offlineFallback(word: word, error: .noPage))
             return
         }
         get(search) { [weak self] result in
             guard let self = self else { return }
             guard case .success(let data) = result else {
-                let err: String
-                if case .failure(let e) = result { err = e } else { err = "Couldn’t reach Wikiquote." }
+                let err: WikiquoteError
+                if case .failure(let e) = result { err = e } else { err = .network("Couldn’t reach Wikiquote.") }
                 self.finish(key: key, result: self.offlineFallback(word: word, error: err))
                 return
             }
             let hits = WikiquoteParser.parseSearchHits(data)
             let titles = hits.map { $0.title }
             guard !titles.isEmpty, let catURL = WikiquoteParser.categoriesURL(titles: titles) else {
-                self.finish(key: key, result: self.offlineFallback(word: word, error: "No Wikiquote page for this word."))
+                self.finish(key: key, result: self.offlineFallback(word: word, error: .noPage))
                 return
             }
             self.get(catURL) { catResult in
@@ -152,7 +152,7 @@ final class WikiquoteClient {
 
     private func fetchFirstUsable(word: String, key: String, titles: [String], index: Int) {
         if index >= titles.count {
-            finish(key: key, result: offlineFallback(word: word, error: "No Wikiquote quotes for this word."))
+            finish(key: key, result: offlineFallback(word: word, error: .noQuotes))
             return
         }
         lookupTopic(title: titles[index]) { [weak self] page in
@@ -184,14 +184,15 @@ final class WikiquoteClient {
         finish(key: key, result: .success(page))
     }
 
-    private func offlineFallback(word: String, error: String) -> Result<WikiquotePage, String> {
+    private func offlineFallback(word: String, error: WikiquoteError) -> Result<WikiquotePage, WikiquoteError> {
         let stale = cache.get(word, allowStale: true)
-        let resolved = WikiquoteFallback.resolve(fresh: nil, stale: stale, networkError: error)
+        let resolved = WikiquoteFallback.resolve(fresh: nil, stale: stale, networkError: error.message)
         if let page = resolved.page { return .success(page) }
-        return .failure(resolved.message ?? error)
+        if let msg = resolved.message { return .failure(WikiquoteError.from(message: msg)) }
+        return .failure(error)
     }
 
-    private func finish(key: String, result: Result<WikiquotePage, String>) {
+    private func finish(key: String, result: Result<WikiquotePage, WikiquoteError>) {
         lock.lock()
         let waiters = inflight.removeValue(forKey: key) ?? []
         synonymWaiters.removeValue(forKey: key)
@@ -201,21 +202,21 @@ final class WikiquoteClient {
         }
     }
 
-    private func get(_ url: URL, completion: @escaping (Result<Data, String>) -> Void) {
+    private func get(_ url: URL, completion: @escaping (Result<Data, WikiquoteError>) -> Void) {
         var req = URLRequest(url: url)
         req.timeoutInterval = 12
         session.dataTask(with: req) { data, resp, err in
             if let err = err as? URLError {
-                let msg = (err.code == .timedOut) ? "Wikiquote timed out."
-                    : (err.code == .notConnectedToInternet || err.code == .networkConnectionLost)
-                    ? "You appear to be offline."
-                    : "Couldn’t reach Wikiquote."
-                completion(.failure(msg))
+                completion(.failure(WikiquoteError.from(urlError: err)))
+                return
+            }
+            if err != nil {
+                completion(.failure(.network("Couldn’t reach Wikiquote.")))
                 return
             }
             let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
             guard code == 200, let data = data else {
-                completion(.failure("Wikiquote returned HTTP \(code)."))
+                completion(.failure(.http(code)))
                 return
             }
             completion(.success(data))
