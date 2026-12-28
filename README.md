@@ -14,6 +14,7 @@ It's written in Swift / AppKit with one WKWebView, runs as a menu-bar agent (no 
 - **v1.5:** background-fetched **Etymology** tab for single dictionary words (English Wiktionary). If WordHippo answers with a browser check, the panel says so, opens the check window once, and shows Datamuse / Wiktionary fallbacks in the meantime.
 - **v1.5.1:** the WordHippo check window opens automatically above the lookup panel, and the gate bar is easier to see.
 - **v1.5.2:** the check window no longer combines `canJoinAllSpaces` with `moveToActiveSpace`, which crashed AppKit when the window opened.
+- **v1.5.3:** WordHippo lookups use the same WebKit session as the Turnstile check, so a passed check is reused on the next word.
 
 ---
 
@@ -61,7 +62,7 @@ To package a release zip:
 
 ```bash
 ./build-universal.sh
-cd staging-universal && ditto -c -k --keepParent "WordHippo Lookup.app" ../WordHippo-Lookup-1.5.2-universal.zip
+cd staging-universal && ditto -c -k --keepParent "WordHippo Lookup.app" ../WordHippo-Lookup-1.5.3-universal.zip
 ```
 
 ### Reference library (`reference.sqlite`)
@@ -90,9 +91,9 @@ Compiles the Foundation-only core (`Sources/Core`) with `Tests/CoreTests` and ru
 
 ```
 Sources/Core/     Foundation-only, unit-tested: models, word/slug helpers, incremental byte parser, result cache,
-                  FTS5 reference store, Wikiquote parser/cache, history routing
+                  FTS5 reference store, Wikiquote parser/cache, history routing, WordHippo client
 Sources/App/      AppKit: menu bar, Services provider, hot key, panel, WKWebView results, replacer,
-                  "Who is this?" name detection and lookups, Wikiquote and Wiktionary clients
+                  "Who is this?" name detection and lookups, WebKit WordHippo fetcher, Wikiquote and Wiktionary clients
 Resources/        Info.plist.in (NSServices entry, LSUIElement); generated reference.sqlite (gitignored)
 tools/            build_reference.py ETL for the offline Quotes / Lore library
 build.sh          native build

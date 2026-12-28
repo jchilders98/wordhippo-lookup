@@ -20,7 +20,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
     private let grip = GripView(frame: NSRect(x: 0, y: 0, width: 16, height: 16))
     private let results = ResultsView()
 
-    private let client = WordHippoClient()
+    private let client: WordHippoClient
     private let cache: ResultCache
     private let replacer = Replacer()
 
@@ -74,6 +74,8 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
     override init() {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
         cache = ResultCache(directory: caches?.appendingPathComponent("com.jeffchilders.wordhippolookup"))
+        client = WordHippoClient(htmlFetcher: WebKitFetcher.shared)
+        client.log = { DebugLog.log($0) }
         super.init()
         buildUI()
     }
@@ -177,7 +179,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
     }
 
     /// Opens the HTTP connection ahead of time (WKWebView is already loading its local page).
-    func prewarm() { client.prewarm(); WhoHTTP.shared.prewarm() }
+    func prewarm() { WebKitFetcher.shared.prewarm(); client.prewarm(); WhoHTTP.shared.prewarm() }
 
     func clearCache() { cache.clear(); WhoHTTP.shared.clear(); wikiquote.clearCache(); etymology.clearCache() }
 

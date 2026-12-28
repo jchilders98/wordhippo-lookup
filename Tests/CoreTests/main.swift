@@ -510,5 +510,47 @@ if let enumerator = FileManager.default.enumerator(at: sourceRoot, includingProp
 }
 check(behaviorAssignments >= 2, "found the panel and check-window collectionBehavior assignments")
 
+print("== WordHippo pluggable HTML fetcher")
+final class StubWordHippoFetcher: WordHippoHTMLFetching {
+    let fetchPath = "stub"
+    var statusCode = 200
+    var html = ""
+    func fetch(url: URL, completion: @escaping (Result<WordHippoHTMLResponse, Error>) -> Void) {
+        completion(.success(WordHippoHTMLResponse(statusCode: statusCode, html: html)))
+    }
+}
+func waitForLookup(_ start: (@escaping (Result<[ResultEvent], Error>) -> Void) -> Void) -> Result<[ResultEvent], Error>? {
+    var outcome: Result<[ResultEvent], Error>?
+    start { outcome = $0 }
+    let deadline = Date().addingTimeInterval(2)
+    while outcome == nil && Date() < deadline {
+        RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.02))
+    }
+    return outcome
+}
+let stub = StubWordHippoFetcher()
+let happyHTML = (try? String(contentsOfFile: "\(dir)/wh_another-word-for_happy.html", encoding: .utf8)) ?? ""
+stub.statusCode = 200
+stub.html = happyHTML
+let okClient = WordHippoClient(htmlFetcher: stub)
+let okResult = waitForLookup { done in
+    _ = okClient.lookup(word: "happy", tab: .synonyms, onEvents: { _ in }, onFinish: done)
+}
+var okWords = 0
+if case .success(let events) = okResult {
+    okWords = events.filter { if case .word = $0 { return true } else { return false } }.count
+}
+check(okWords > 10, "injected 200 HTML parses WordHippo synonyms (got \(okWords))")
+
+stub.statusCode = 503
+stub.html = challengeHTML
+let gatedClient = WordHippoClient(htmlFetcher: stub)
+let gated = waitForLookup { done in
+    _ = gatedClient.lookup(word: "zenith", tab: .synonyms, onEvents: { _ in }, onFinish: done)
+}
+var sawChallenge = false
+if case .failure(let err) = gated, let lookup = err as? LookupError, case .challenge = lookup { sawChallenge = true }
+check(sawChallenge, "injected 503 Turnstile HTML becomes LookupError.challenge")
+
 print(failures == 0 ? "ALL PASSED" : "\(failures) FAILURE(S)")
 exit(failures == 0 ? 0 : 1)

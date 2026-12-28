@@ -65,12 +65,10 @@ final class ChallengeWindow: NSObject, WKNavigationDelegate, NSWindowDelegate {
         win.center()
         window = win
 
-        copySharedCookiesIntoWebView {
-            var req = URLRequest(url: url)
-            req.setValue(ChallengeWindow.safariUserAgent, forHTTPHeaderField: "User-Agent")
-            wv.load(req)
-            self.raise()
-        }
+        var req = URLRequest(url: url)
+        req.setValue(ChallengeWindow.safariUserAgent, forHTTPHeaderField: "User-Agent")
+        wv.load(req)
+        raise()
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -89,7 +87,7 @@ final class ChallengeWindow: NSObject, WKNavigationDelegate, NSWindowDelegate {
         webView.evaluateJavaScript("document.documentElement.outerHTML") { [weak self] result, _ in
             guard let self = self, let html = result as? String else { return }
             if WordHippoChallenge.isCompletedCheck(url: webView.url, html: html, sawVerifySubmit: self.sawVerifySubmit) {
-                self.syncCookiesThenFinish(success: true)
+                self.logCookieNamesThenFinish()
             }
         }
     }
@@ -102,23 +100,15 @@ final class ChallengeWindow: NSObject, WKNavigationDelegate, NSWindowDelegate {
         win.makeKeyAndOrderFront(nil)
     }
 
-    private func copySharedCookiesIntoWebView(then: @escaping () -> Void) {
-        let store = WKWebsiteDataStore.default().httpCookieStore
-        let cookies = HTTPCookieStorage.shared.cookies ?? []
-        let group = DispatchGroup()
-        for c in cookies where c.domain.contains("wordhippo") {
-            group.enter()
-            store.setCookie(c) { group.leave() }
-        }
-        group.notify(queue: .main, execute: then)
-    }
-
-    private func syncCookiesThenFinish(success: Bool) {
+    /// Cookie names only. Values stay in the WebKit store and are never logged.
+    private func logCookieNamesThenFinish() {
         WKWebsiteDataStore.default().httpCookieStore.getAllCookies { [weak self] cookies in
-            for c in cookies where c.domain.contains("wordhippo") {
-                HTTPCookieStorage.shared.setCookie(c)
-            }
-            DispatchQueue.main.async { self?.close(success: success, notify: true) }
+            let names = cookies
+                .filter { $0.domain.contains("wordhippo") || $0.domain.contains("cloudflare") }
+                .map { $0.name }
+                .sorted()
+            DebugLog.log("wordhippo check complete cookieNames=\(names.joined(separator: ","))")
+            DispatchQueue.main.async { self?.close(success: true, notify: true) }
         }
     }
 

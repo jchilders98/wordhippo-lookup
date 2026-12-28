@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// One in-flight lookup. All mutable state is touched on the client's serial delegate queue;
 /// `cancel()` may be called from any thread.
@@ -34,16 +37,32 @@ final class LookupJob {
     }
 }
 
+/// One HTML response from WordHippo. The app injects a WebKit fetcher; tests inject a stub.
+struct WordHippoHTMLResponse {
+    var statusCode: Int
+    var html: String
+}
+
+protocol WordHippoHTMLFetching: AnyObject {
+    /// `webkit` or `urlsession`. Used only for diagnostics.
+    var fetchPath: String { get }
+    func fetch(url: URL, completion: @escaping (Result<WordHippoHTMLResponse, Error>) -> Void)
+}
+
 /// Streams wordhippo.com pages with a URLSession data delegate. URLSession decompresses (gzip)
 /// on the fly and hands us chunks as they arrive; each chunk goes straight into the incremental
 /// parser, and the resulting events are posted to the main queue immediately.
+/// When `htmlFetcher` is set, the whole page is fetched through that hook instead.
 final class WordHippoClient: NSObject, URLSessionDataDelegate {
     private var session: URLSession!
     private let queue: OperationQueue
     private var jobs: [Int: LookupJob] = [:]
     private let lock = NSLock()
+    private let htmlFetcher: WordHippoHTMLFetching?
+    var log: ((String) -> Void)?
 
-    override init() {
+    init(htmlFetcher: WordHippoHTMLFetching? = nil) {
+        self.htmlFetcher = htmlFetcher
         queue = OperationQueue()
         queue.maxConcurrentOperationCount = 1
         queue.qualityOfService = .userInteractive
@@ -80,7 +99,40 @@ final class WordHippoClient: NSObject, URLSessionDataDelegate {
                 onEvents: @escaping ([ResultEvent]) -> Void,
                 onFinish: @escaping (Result<[ResultEvent], Error>) -> Void) -> LookupJob {
         let job = LookupJob(tab: tab, onEvents: onEvents, onFinish: onFinish)
-        let task = session.dataTask(with: URLRequest(url: WordUtil.url(word: word, tab: tab)))
+        let url = WordUtil.url(word: word, tab: tab)
+        if let fetcher = htmlFetcher {
+            log?("wordhippo fetch start word=\(word) tab=\(tab.rawValue) path=\(fetcher.fetchPath)")
+            fetcher.fetch(url: url) { [weak self] result in
+                guard let self = self, !job.isCancelled else { return }
+                switch result {
+                case .failure(let error):
+                    self.log?("wordhippo fetch fail word=\(word) tab=\(tab.rawValue) path=\(fetcher.fetchPath) error=\(error.localizedDescription)")
+                    self.complete(job, .failure(error))
+                case .success(let page):
+                    let challenge = page.statusCode == 503 || WordHippoChallenge.isChallenge(status: page.statusCode, body: page.html)
+                    self.log?("wordhippo fetch result word=\(word) tab=\(tab.rawValue) path=\(fetcher.fetchPath) status=\(page.statusCode) bytes=\(page.html.utf8.count) challenge=\(challenge)")
+                    if challenge {
+                        self.complete(job, .failure(LookupError.challenge))
+                        return
+                    }
+                    if page.statusCode != 200 {
+                        self.complete(job, .failure(LookupError.http(page.statusCode)))
+                        return
+                    }
+                    let events = job.parser.feed(Data(page.html.utf8))
+                    job.all.append(contentsOf: events)
+                    if !events.isEmpty {
+                        DispatchQueue.main.async {
+                            if !job.isCancelled { job.onEvents(events) }
+                        }
+                    }
+                    self.complete(job, .success(job.all))
+                }
+            }
+            return job
+        }
+        log?("wordhippo fetch start word=\(word) tab=\(tab.rawValue) path=urlsession")
+        let task = session.dataTask(with: URLRequest(url: url))
         job.task = task
         lock.lock(); jobs[task.taskIdentifier] = job; lock.unlock()
         task.resume()
@@ -140,14 +192,18 @@ final class WordHippoClient: NSObject, URLSessionDataDelegate {
         lock.unlock()
         guard let j = job else { return }
         if j.statusCode != 200 {
-            if WordHippoChallenge.isChallenge(status: j.statusCode, data: j.errorBody) {
+            let challenge = WordHippoChallenge.isChallenge(status: j.statusCode, data: j.errorBody)
+            log?("wordhippo fetch result path=urlsession status=\(j.statusCode) bytes=\(j.errorBody.count) challenge=\(challenge)")
+            if challenge {
                 complete(j, .failure(LookupError.challenge))
             } else {
                 complete(j, .failure(LookupError.http(j.statusCode)))
             }
         } else if let error = error {
+            log?("wordhippo fetch fail path=urlsession status=\(j.statusCode) error=\(error.localizedDescription)")
             complete(j, .failure(error))
         } else {
+            log?("wordhippo fetch result path=urlsession status=\(j.statusCode) bytes=\(j.all.count) challenge=false")
             complete(j, .success(j.all))
         }
     }
