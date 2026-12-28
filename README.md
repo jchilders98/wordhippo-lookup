@@ -13,6 +13,7 @@ It's written in Swift / AppKit with one WKWebView, runs as a menu-bar agent (no 
 - **v1.4:** offline **Quotes** (Bartlett) and **Lore** (Brewer / Bulfinch / Aesop) plus a background-fetched **Wikiquote** tab
 - **v1.5:** background-fetched **Etymology** tab for single dictionary words (English Wiktionary). If WordHippo answers with a browser check, the panel says so, opens the check window once, and shows Datamuse / Wiktionary fallbacks in the meantime.
 - **v1.5.1:** the WordHippo check window opens automatically above the lookup panel, and the gate bar is easier to see.
+- **v1.5.2:** the check window no longer combines `canJoinAllSpaces` with `moveToActiveSpace`, which crashed AppKit when the window opened.
 
 ---
 
@@ -60,7 +61,7 @@ To package a release zip:
 
 ```bash
 ./build-universal.sh
-cd staging-universal && ditto -c -k --keepParent "WordHippo Lookup.app" ../WordHippo-Lookup-1.5.1-universal.zip
+cd staging-universal && ditto -c -k --keepParent "WordHippo Lookup.app" ../WordHippo-Lookup-1.5.2-universal.zip
 ```
 
 ### Reference library (`reference.sqlite`)

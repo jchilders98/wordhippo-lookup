@@ -489,5 +489,26 @@ check(zenithSents.contains(where: { if case .sentence(let s) = $0 { return s.low
 let synEvents = FallbackResults.wordEvents(wikiSyn, section: "Synonyms")
 check(synEvents.contains(where: { if case .word(let t, _, _) = $0 { return t == "apex" } else { return false } }), "fallback synonym chips use the existing word events")
 
+print("== Window collectionBehavior invariant")
+check(WindowCollectionBehavior.conflicts(in: ["canJoinAllSpaces", "fullScreenAuxiliary"]).isEmpty, "canJoinAllSpaces with fullScreenAuxiliary is allowed")
+check(WindowCollectionBehavior.conflicts(in: ["canJoinAllSpaces", "moveToActiveSpace"]) == ["canJoinAllSpaces + moveToActiveSpace"], "canJoinAllSpaces plus moveToActiveSpace is rejected")
+check(WindowCollectionBehavior.conflicts(in: ["managed", "transient"]) == ["managed + transient"], "managed plus transient is rejected")
+let sourceRoot = URL(fileURLWithPath: dir).deletingLastPathComponent().appendingPathComponent("Sources")
+var behaviorAssignments = 0
+if let enumerator = FileManager.default.enumerator(at: sourceRoot, includingPropertiesForKeys: nil) {
+    for case let file as URL in enumerator where file.pathExtension == "swift" {
+        let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+        for line in text.components(separatedBy: "\n") {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            guard !trimmed.hasPrefix("//"), trimmed.contains("collectionBehavior =") else { continue }
+            behaviorAssignments += 1
+            let flags = WindowCollectionBehavior.flags(inAssignment: line)
+            let bad = WindowCollectionBehavior.conflicts(in: flags)
+            check(bad.isEmpty, "\(file.lastPathComponent) collectionBehavior has no exclusive flags (\(flags.joined(separator: ", ")))")
+        }
+    }
+}
+check(behaviorAssignments >= 2, "found the panel and check-window collectionBehavior assignments")
+
 print(failures == 0 ? "ALL PASSED" : "\(failures) FAILURE(S)")
 exit(failures == 0 ? 0 : 1)

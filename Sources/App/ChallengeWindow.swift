@@ -47,7 +47,7 @@ final class ChallengeWindow: NSObject, WKNavigationDelegate, NSWindowDelegate {
         win.isReleasedWhenClosed = false
         win.delegate = self
         win.level = .statusBar
-        win.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .moveToActiveSpace]
+        win.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         win.hidesOnDeactivate = false
         win.isFloatingPanel = true
         win.becomesKeyOnlyIfNeeded = false
