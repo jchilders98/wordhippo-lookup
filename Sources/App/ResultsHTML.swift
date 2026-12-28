@@ -14,8 +14,11 @@ enum ResultsHTML {
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:transparent;color:var(--fg);font:12.5px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;cursor:default;overflow:hidden;-webkit-font-smoothing:antialiased}
 #wrap{display:flex;flex-direction:column;height:100%}
-#tabs{display:flex;gap:2px;padding:6px 10px;border-bottom:1px solid var(--sep);flex:0 0 auto}
-.tab{flex:1;text-align:center;padding:4px 0;border-radius:6px;font-size:11.5px;color:var(--dim);cursor:pointer;white-space:nowrap}
+#tabs{display:flex;flex-direction:column;gap:2px;padding:4px 6px 5px;border-bottom:1px solid var(--sep);flex:0 0 auto;overflow:hidden;overflow-x:hidden}
+.tabrow{display:flex;gap:2px;width:100%;overflow:hidden}
+.tab{flex:1 1 0;min-width:0;text-align:center;padding:3px 2px;border-radius:6px;font-size:10.5px;line-height:1.25;color:var(--dim);cursor:pointer;white-space:nowrap}
+.tabrow.ref .tab{font-size:10px;padding:3px 1px}
+#tabs.who-on .tabrow.wh .tab{font-size:10px;padding:3px 1px}
 .tab:hover{background:var(--chip)}
 .tab.on{background:var(--chip-h);color:var(--fg);font-weight:600}
 #scroll{flex:1 1 auto;overflow-y:auto;padding:2px 12px 30px}
@@ -49,6 +52,11 @@ li{margin:4px 0;-webkit-user-select:text}
 #ax{display:none;flex:0 0 auto;margin:8px 10px 0;padding:8px 10px;border-radius:8px;background:rgba(255,196,0,.20);color:var(--fg);font-size:11.5px;line-height:1.35}
 #ax.on{display:block}
 #ax a{color:var(--acc);cursor:pointer;font-weight:600}
+#gate{display:none;flex:0 0 auto;margin:8px 10px 0;padding:10px 12px;border-radius:8px;background:rgba(255,176,32,.28);border:1px solid rgba(196,120,0,.45);color:var(--fg);font-size:12.5px;line-height:1.4}
+#gate.on{display:block}
+#gate b{display:block;font-size:13px;margin:0 0 3px}
+#gate a{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:7px;background:var(--acc);color:#fff;cursor:pointer;font-weight:650;text-decoration:none}
+#srcnote{display:none;color:var(--dim);font-size:10.5px;margin:8px 0 0}
 #cm{position:fixed;z-index:50;display:none;min-width:150px;max-width:94%;padding:4px;border-radius:9px;background:rgba(246,246,248,.97);border:1px solid var(--sep);box-shadow:0 8px 28px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(20px)}
 @media (prefers-color-scheme:dark){#cm{background:rgba(44,44,48,.97)}}
 #cm.on{display:block}
@@ -57,7 +65,7 @@ li{margin:4px 0;-webkit-user-select:text}
 #cm .mi.b{font-weight:650}
 #cm .sp{height:1px;background:var(--sep);margin:4px 6px}
 #scroll.slide{transition:transform .16s ease,opacity .16s ease}
-.tab.whot{flex:0 0 auto;padding:4px 9px;color:var(--acc);font-weight:600}
+.tab.whot{flex:0 0 auto;padding:3px 6px;color:var(--acc);font-weight:600}
 .tab.whot.on{color:var(--fg)}
 .tab.hide{display:none}
 section.who{margin:0 0 4px}
@@ -104,13 +112,35 @@ section.who h3 .st{font-weight:500;letter-spacing:0;text-transform:none;font-siz
 .wsrc a{color:var(--acc);cursor:pointer}
 .wfoot{color:var(--dim);font-size:10.5px;margin:4px 0 0;font-style:italic}
 .wload{display:block;height:9px;border-radius:5px;margin:7px 0;background:linear-gradient(90deg,var(--chip) 25%,var(--chip-h) 50%,var(--chip) 75%);background-size:200% 100%;animation:sh 1.1s linear infinite}
+.refcard{margin:8px 0;padding:8px 10px;border-radius:8px;background:var(--chip);cursor:pointer}
+.refcard:hover{background:var(--chip-h)}
+.refcard .rt{font-size:12.5px;line-height:1.4;-webkit-user-select:text}
+.refcard .rt mark{background:rgba(10,100,216,.22);color:inherit;border-radius:2px;padding:0 1px}
+.refcard .ra{margin-top:4px;color:var(--dim);font-size:11px}
+.refcard .rs{margin-top:2px;color:var(--dim);font-size:10.5px}
+.refcard .rs a{color:var(--acc);cursor:pointer}
+.refnote{color:var(--dim);font-size:11px;margin:8px 0 2px}
+.reldiv{margin:14px 0 6px;padding-top:8px;border-top:1px solid var(--sep);color:var(--dim);font-size:10.5px;letter-spacing:.02em}
+.qc{margin:8px 0;padding:10px;border-radius:8px;background:var(--chip)}
+.qc .ql{display:block;height:9px;border-radius:5px;margin:0 0 7px;background:linear-gradient(90deg,var(--chip) 25%,var(--chip-h) 50%,var(--chip) 75%);background-size:200% 100%;animation:sh 1.1s linear infinite}
+.qc .ql.s{width:42%;height:8px;margin:0}
+.etym{margin:8px 0 10px;padding:9px 10px;border-radius:8px;background:var(--chip);cursor:pointer}
+.etym:hover{background:var(--chip-h)}
+.etym h3{margin:0 0 4px}
+.etym .eo{color:var(--dim);font-size:11px;margin:0 0 6px}
+.etym .et{font-size:12.5px;line-height:1.45;-webkit-user-select:text}
+.etym .ea{margin-top:6px;color:var(--dim);font-size:11px}
+.etymlinks{margin:8px 0 2px;color:var(--dim);font-size:11px}
+.etymlinks a{color:var(--acc);cursor:pointer}
 </style></head>
 <body>
 <div id="wrap">
   <div id="ax"><b>To replace a word in one click,</b> allow WordHippo Lookup under <span id="axpane">System Settings ▸ Privacy &amp; Security ▸ System &amp; App Protection Override</span>. If it isn’t listed, click + and add it from Applications. Lookups still work. <a id="axopen">Open Settings</a></div>
+  <div id="gate"><b>WordHippo needs a browser check</b>Fallback results are shown below. Click the checkbox in the check window, or open it again here. <a id="gateopen">Complete the check</a></div>
   <div id="tabs"></div>
   <div id="scroll">
     <div id="skel"></div>
+    <div id="srcnote"></div>
     <div id="content"></div>
     <div id="empty"></div>
   </div>
@@ -122,14 +152,19 @@ section.who h3 .st{font-weight:500;letter-spacing:0;text-transform:none;font-siz
 (function(){
 "use strict";
 var post=function(m){try{window.webkit.messageHandlers.wh.postMessage(m)}catch(e){}};
-var TABS=[["synonyms","Synonyms"],["antonyms","Antonyms"],["meaning","Meaning"],["rhymes","Rhymes"],["sentences","Sentences"]];
+var WH_TABS=[["synonyms","Synonyms"],["antonyms","Antonyms"],["meaning","Meaning"],["rhymes","Rhymes"],["sentences","Sentences"]];
+var REF_TABS=[["etymology","Etymology"],["quotes","Quotes"],["lore","Phrase & Fable"],["wikiquote","Wikiquote"]];
 var CAP=150, STEP=60;
 var $=function(s){return document.querySelector(s)};
 var cur=null, got=false, tabNow="synonyms", toastT=null;
 
 var tabsEl=$("#tabs");
-(function(){var d=document.createElement("div");d.className="tab whot hide";d.dataset.tab="who";d.textContent="Who?";d.title="Who is this? (sourced facts, no AI)";tabsEl.appendChild(d)})();
-TABS.forEach(function(t){var d=document.createElement("div");d.className="tab";d.dataset.tab=t[0];d.textContent=t[1];tabsEl.appendChild(d)});
+var rowWH=document.createElement("div"); rowWH.className="tabrow wh";
+var rowRef=document.createElement("div"); rowRef.className="tabrow ref";
+(function(){var d=document.createElement("div");d.className="tab whot hide";d.dataset.tab="who";d.textContent="Who?";d.title="Who is this? (sourced facts, no AI)";rowWH.appendChild(d)})();
+WH_TABS.forEach(function(t){var d=document.createElement("div");d.className="tab";d.dataset.tab=t[0];d.textContent=t[1];rowWH.appendChild(d)});
+REF_TABS.forEach(function(t){var d=document.createElement("div");d.className="tab";d.dataset.tab=t[0];d.textContent=t[1];rowRef.appendChild(d)});
+tabsEl.appendChild(rowWH); tabsEl.appendChild(rowRef);
 
 function skeleton(){
   var s=$("#skel"); s.innerHTML=""; s.style.display="block";
@@ -138,6 +173,15 @@ function skeleton(){
   w.forEach(function(x){var b=document.createElement("span");b.className="bar";b.style.width=x+"px";s.appendChild(b)});
 }
 function hideSkel(){var s=$("#skel"); s.style.display="none"; s.innerHTML=""}
+function quoteSkeleton(){
+  var s=$("#skel"); s.innerHTML=""; s.style.display="block";
+  for(var i=0;i<3;i++){
+    var c=document.createElement("div"); c.className="qc";
+    [92,78,64].forEach(function(w){var l=document.createElement("span");l.className="ql";l.style.width=w+"%";c.appendChild(l)});
+    var a=document.createElement("span"); a.className="ql s"; c.appendChild(a);
+    s.appendChild(c);
+  }
+}
 
 function newSec(title){
   var el=document.createElement("section");
@@ -227,6 +271,11 @@ function setAccess(on,pane){
   if(pane){var p=$("#axpane"); if(p) p.textContent=pane}
   $("#ax").classList.toggle("on",!on);
 }
+function setGate(on){$("#gate").classList.toggle("on",!!on)}
+function setSource(s){
+  var n=$("#srcnote");
+  if(s){n.textContent=s;n.style.display="block"} else {n.textContent="";n.style.display="none"}
+}
 function replaceAll(evs){
   var st=$("#scroll").scrollTop;
   got=false; cur=null; $("#content").innerHTML="";
@@ -243,7 +292,8 @@ function setHint(s){$("#hint").textContent=s}
 var slots={};
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 function safeURL(u){return (typeof u==="string"&&/^https?:\/\//i.test(u))?u:null}
-function setWho(avail){var t=document.querySelector('.tab[data-tab="who"]');if(t)t.classList.toggle("hide",!avail)}
+function setWho(avail){var t=document.querySelector('.tab[data-tab="who"]');if(t)t.classList.toggle("hide",!avail);tabsEl.classList.toggle("who-on",!!avail)}
+function setEtymology(avail){var t=document.querySelector('.tab[data-tab="etymology"]');if(t)t.classList.toggle("hide",!avail)}
 function whoReset(layout,slide){
   tabNow="who"; got=true; cur=null; slots={};
   hideSkel(); $("#content").innerHTML=""; $("#empty").style.display="none"; $("#scroll").scrollTop=0;
@@ -327,6 +377,9 @@ document.addEventListener("click",function(e){
   var mi=el.closest(".mi"); if(mi){closeMenu();post({type:"menuAction",action:mi._a,arg:mi._g});return}
   if($("#cm").classList.contains("on")){closeMenu();return}
   var t=el.closest(".tab"); if(t){post({type:"tab",tab:t.dataset.tab});return}
+  var u=el.closest("[data-u]"); if(u){post({type:"openURL",url:u.dataset.u});return}
+  var rc=el.closest(".refcard"); if(rc){post({type:"copyRef",text:rc.dataset.copy||""});return}
+  var et=el.closest(".etym"); if(et){post({type:"copyRef",text:et.dataset.copy||""});return}
   var w=el.closest(".wd");
   if(w){ if(e.altKey){post({type:"replace",text:w.dataset.t});return}
          post({type:"lookup",word:w.dataset.l});return}
@@ -334,10 +387,10 @@ document.addEventListener("click",function(e){
   if(l){ if(e.altKey){post({type:"replace",text:l.textContent});return}
          post({type:"lookup",word:l.dataset.w});return}
   var m=el.closest(".more"); if(m){revealMore(m._s);return}
-  var u=el.closest("[data-u]"); if(u){post({type:"openURL",url:u.dataset.u});return}
   var wh=el.closest("[data-who]"); if(wh){post({type:"whoLookup",name:wh.dataset.who});return}
   var ch=el.closest("[data-wiki]"); if(ch&&ch.dataset.wiki){post({type:"whoPick",wiki:ch.dataset.wiki});return}
   if(el.closest("#retry")){post({type:"retry"});return}
+  if(el.closest("#gateopen")){post({type:"challenge"});return}
   if(el.closest("#axopen")){post({type:"access"});return}
 });
 document.addEventListener("contextmenu",function(e){e.preventDefault()});
@@ -347,7 +400,16 @@ function wordAt(el){
   var l=el.closest(".wl"); if(l)return [l.textContent,l.dataset.w];
   return null;
 }
-function hit(x,y){return wordAt(document.elementFromPoint(x,y))}
+function hit(x,y){
+  var el=document.elementFromPoint(x,y);
+  if(el&&el.closest){
+    var card=el.closest(".refcard");
+    if(card)return [card.dataset.copy||"", card.dataset.lookup||"", "ref"];
+    var etym=el.closest(".etym");
+    if(etym)return [etym.dataset.copy||"", "", "ref"];
+  }
+  return wordAt(el);
+}
 var hov="";
 document.addEventListener("mouseover",function(e){
   var k=wordAt(e.target), s=k?k.join("|"):"";
@@ -376,7 +438,87 @@ window.addEventListener("wheel",function(e){
   }
 }, {passive:true});
 
-window.WH={setWho:setWho,whoReset:whoReset,whoLayout:whoLayout,whoSection:whoSection,showMenu:showMenu,closeMenu:closeMenu,apply:apply,done:done,fail:fail,reset:reset,replaceAll:replaceAll,toast:toast,setHint:setHint,setAccess:setAccess,hit:hit,firstChip:firstChip};
+function refReset(tab,slide){
+  tabNow=tab; got=true; cur=null;
+  hideSkel(); $("#content").innerHTML=""; $("#empty").style.display="none"; $("#scroll").scrollTop=0;
+  Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){t.classList.toggle("on",t.dataset.tab===tab)});
+  if(tab==="wikiquote"||tab==="etymology") quoteSkeleton(); else skeleton();
+  if(slide) startSlide(slide);
+}
+function headingDup(heading, text){
+  var h=String(heading||"").replace(/\s+/g," ").trim().toLowerCase();
+  var t=String(text||"").replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim().toLowerCase();
+  if(!h||!t)return false;
+  return t.indexOf(h)===0 || h.indexOf(t)===0;
+}
+function refShow(payload){
+  hideSkel();
+  var c=$("#content"); c.innerHTML="";
+  $("#empty").style.display="none";
+  if(payload.note){c.appendChild(el("div","refnote",payload.note))}
+  var hits=payload.hits||[];
+  var related=payload.related||[];
+  if(!hits.length && !related.length){
+    var e=$("#empty"); e.textContent=payload.empty||"No results for this word."; e.style.display="block";
+    return;
+  }
+  hits.forEach(function(h){c.appendChild(refCard(h))});
+  if(related.length) appendRelated(c, payload.relatedHeader, related);
+}
+function refCard(h){
+  var card=el("div","refcard");
+  card.dataset.copy=h.copy||h.body||"";
+  card.dataset.lookup=h.lookup||"";
+  var t=el("div","rt"); t.innerHTML=h.snippet||h.body||h.title||""; card.appendChild(t);
+  var meta=[]; if(h.author)meta.push(h.author);
+  if(h.heading && !headingDup(h.heading, h.body||h.snippet||""))meta.unshift(h.heading);
+  if(meta.length)card.appendChild(el("div","ra",meta.join(" · ")));
+  var src=el("div","rs");
+  src.appendChild(document.createTextNode(h.source||""));
+  if(h.url){src.appendChild(document.createTextNode(" · ")); var a=el("a",null,"Source"); a.dataset.u=h.url; src.appendChild(a)}
+  card.appendChild(src);
+  return card;
+}
+function appendRelated(c, header, related){
+  if(document.getElementById("related")) document.getElementById("related").remove();
+  var box=el("div"); box.id="related";
+  if(header) box.appendChild(el("div","reldiv",header));
+  related.forEach(function(h){box.appendChild(refCard(h))});
+  c.appendChild(box);
+}
+function etymShow(payload){
+  hideSkel();
+  var c=$("#content"); c.innerHTML="";
+  $("#empty").style.display="none";
+  var senses=payload.senses||[];
+  if(!senses.length){
+    var e=$("#empty"); e.textContent=payload.empty||"No etymology found"; e.style.display="block";
+    return;
+  }
+  senses.forEach(function(s){
+    var box=el("div","etym");
+    box.dataset.copy=payload.copy||"";
+    if(senses.length>1 && s.heading){var h=el("h3",null,s.heading); box.appendChild(h)}
+    if(s.origin) box.appendChild(el("div","eo",s.origin));
+    box.appendChild(el("div","et",s.text||""));
+    if(s.firstAttested) box.appendChild(el("div","ea",s.firstAttested));
+    c.appendChild(box);
+  });
+  var links=el("div","etymlinks");
+  links.appendChild(document.createTextNode(payload.note||"Wiktionary · CC BY-SA"));
+  if(payload.wiktionary){links.appendChild(document.createTextNode(" · ")); var a=el("a",null,"Wiktionary"); a.dataset.u=payload.wiktionary; links.appendChild(a)}
+  if(payload.etymonline){links.appendChild(document.createTextNode(" · ")); var b=el("a",null,"Etymonline"); b.dataset.u=payload.etymonline; links.appendChild(b)}
+  c.appendChild(links);
+}
+function refAppendRelated(payload){
+  var st=$("#scroll").scrollTop;
+  var c=$("#content");
+  $("#empty").style.display="none";
+  hideSkel();
+  appendRelated(c, payload.header, payload.hits||[]);
+  $("#scroll").scrollTop=st;
+}
+window.WH={setWho:setWho,setEtymology:setEtymology,setGate:setGate,setSource:setSource,whoReset:whoReset,whoLayout:whoLayout,whoSection:whoSection,showMenu:showMenu,closeMenu:closeMenu,apply:apply,done:done,fail:fail,reset:reset,replaceAll:replaceAll,toast:toast,setHint:setHint,setAccess:setAccess,hit:hit,firstChip:firstChip,refReset:refReset,refShow:refShow,etymShow:etymShow,refAppendRelated:refAppendRelated};
 post({type:"ready"});
 })();
 </script></body></html>

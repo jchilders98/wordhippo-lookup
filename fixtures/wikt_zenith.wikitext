@@ -1,0 +1,183 @@
+{{also|zénith}}
+==English==
+{{was wotd|2008|November|28}}
+{{wp}}
+
+===Etymology===
+{{root|en|ine-pro|*mey- (change)}}
+{{root|en|ar|س م ت}}
+[[File:Zenith-Nadir-Horizon.svg|thumb|300px|right|Diagram showing the relationship between the '''zenith''', the [[nadir]], and different types of [[horizon]]. Note that the '''zenith''' is opposite the nadir.]]
+{{ety|en|:inh|enm:cenyth|tree=1}}
+From {{inh|en|enm|cenyth}}, from {{der|en|la-med|cenit}}, from {{der|en|ar|سَمْت||direction, path}}, from the fuller form {{m|ar|سَمْت اَلرَّأْس||direction of the head}}. The ''-ni-'' for ''-m-'' is sometimes thought to be due to a misreading of the three strokes, which is plausible, though it could be a mere phonetic approximation.
+
+===Pronunciation===
+* {{IPA|en|/ˈzenɪθ/|a=RP}}
+* {{IPA|en|/ˈzɛnɪθ/|a=SSB}}
+** {{audio|en|En-uk-zenith.ogg|a=SSB}}
+* {{IPA|en|/ˈzɛnɪf/|a=England,th-fronting}}
+* {{IPA|en|/ˈzinəθ/|a=US}}
+** {{audio|en|en-us-zenith.ogg|a=US}}
+* {{IPA|en|/ˈzenəθ/|a=AU,NZ}}
+** {{audio|en|en-au-zenith.ogg|a=AU}}
+
+===Noun===
+{{en-noun}}
+
+# {{lb|en|astronomy}} The point in the sky [[vertically]] above a given position or observer; the [[point]] in the [[celestial sphere]] opposite the [[nadir]].
+#: {{ant|en|antizenith|nadir|perigee}}
+#* {{quote-book|en|year=1638|author=Sir Thomas Herbert|title=Some years travels into divers parts of Asia and Afrique
+|passage=The 12 day wee had the wind high and large ſo that in two dayes ſaile we made the Sunne our '''Zenith''' or verticall point{{...}}}}
+#* '''1671–1693''': Rev. Thomas Jolly, ''private notebook''; printed in: '''1895''', Henry Fishwick (editor), ''The Note Book of the Rev. Thomas Jolly: A.D. 1671–1693. Extracts from the Church Books of Altham and Wymondhouses, 1649–1725. And an Account of the Jolly Family of Standish, Gorton, and Altham'', [http://books.google.co.uk/books?ei=L-9bSa-FKYuiyAS3xqmCDA&id=TA71Bp2xMq0C&dq=%22of+christ+and+his+gospell%2C%22&q=zenith&pgis=1#search_anchor page 44]
+#*: {{quote|en|In this 10th m. appeared that prodigious Comett the tayl whereof was like the blade of a double edged sword, and reached almost from the horizon to the '''zenith'''.}}
+#* {{quote-book|en|year=1938|author=w:Xavier Herbert|title=[[w:Capricornia (novel)|Capricornia]]|location=New York|publisher=D. Appleton-Century|year_published=1943|chapter=XI|page=180|url=https://archive.org/details/capricornianovel00herb
+|passage=In the east a pillar of cloud reared from horizon to '''zenith''', with a kind of arm outstretched like a threatening colossus.}}
+# {{lb|en|astronomy}} The [[highest]] point in the sky reached by a [[celestial body]].
+#* {{RQ:Defoe Robinson Crusoe|passage={{...}} in the middle of the day, when the sun was in the '''zenith''', the violence of the heat was too great to stir out {{...}}}}
+#* {{quote-book|en|year=1920|author=w:Peter B. Kyne|title=The Understanding Heart|chapter=II
+|passage=As far to the west as Monica could see, her world was a sea of fog, {{...}}. Above it arched a cerulean sky; as the sun climbed to the '''zenith''', {{...}}, the fog gradually took on a bluish tinge.}}
+# {{lb|en|[[by extension]]}} Highest point or [[state]]; [[peak]].
+#: {{syn|en|acme|apogee|culmination|pinnacle|apex}}
+#: {{ux|en|Winning the continental championship was the '''zenith''' of my career.}}
+#* {{RQ:Shakespeare Tempest|I|ii|passage=I find my '''zenith''' doth depend upon / A most auspicious star.}}
+#* {{RQ:Macaulay History of England|chapter=13|passage=It was during those civil troubles {{...}} this aspiring family reached the '''zenith'''.}}
+#* {{quote-book|en|page=173|year=1900|author=William Beckford| title=The History of the Caliph Vathek| url=http://books.google.com/books?id=KnArAAAAMAAJ| passage="There for a while I enjoyed myself in the '''zenith''' of glory and pleasure."}}
+
+====Antonyms====
+* {{l|en|antizenith}}
+
+====Derived terms====
+{{col|en|antizenith|circumzenith|zenith sector|zenith telescope|zenithal|zenithally|zenithic|zenithward}}
+
+====Related terms====
+* {{l|en|azimuth}}, {{l|en|nadir}}
+
+====Descendants====
+* {{desc|pl|zenit|bor=1}}
+
+====Translations====
+{{trans-top|astronomy: point vertically above a position or observer}}
+* Abkhaz: {{t|ab|ажәҩангәы́}}
+* Arabic: {{t|ar|سَمْت|m}}, {{t+|ar|ذُرْوَة|f}}
+* Armenian: {{t+|hy|զենիթ}}
+* Bulgarian: {{t+|bg|зени́т|m}}
+* Catalan: {{t+|ca|zenit|m}}
+* Chinese:
+*: Mandarin: {{t+|cmn|天頂|tr=tiāndǐng}}
+* Czech: {{t+|cs|nadhlavník|m}}, {{t+|cs|zenit|m}}
+* Danish: {{t+|da|zenit|n}}
+* Esperanto: {{t|eo|zenito}}
+* Estonian: {{t+|et|seniit}}
+* Farefare: {{t|gur|zuu-tẽŋasʋka}}
+* Finnish: {{t+|fi|zeniitti}}
+* French: {{t+|fr|zénith|m}}
+* Galician: {{t+|gl|cénit|m}}
+* German: {{t+|de|Zenit|m}}
+* Greek: {{t+|el|ζενίθ|n}}
+* Hebrew: {{t+|he|זֶנִית|f|tr=zenit}}, {{t+|he|אזימוט|m|tr=ázimut}}
+* Hindi: {{t+|hi|सिम्त|f}}
+* Indonesian: {{t+|id|zenit}}
+* Irish: {{t|ga|buaic na spéire|f}}
+* Italian: {{t+|it|zenit|m}}
+* Japanese: {{t+|ja|天頂|tr=てんちょう, tenchō}}
+* Kazakh: {{t|kk|[[аспан]] [[биік|биігі]]}}
+* Latin: {{t|la|cenit|n}} {{qualifier|Mediaeval}}
+* Malay: {{t+|ms|zenit}}
+* Manobo:
+*: Matigsalug Manobo: {{t|mbt|pekeuntud}}
+* Manx: {{t|gv|ard-niau|m}}
+* Māori: {{t|mi|kōmata (o te rangi)}}, {{t|mi|poutūmārō}}
+* Middle English: {{t|enm|cenyth}}
+* Navajo: {{t|nv|yá ʼałníiʼgi}}
+* Norwegian:
+*: Bokmål: {{t|nb|senit|n}}
+*: Nynorsk: {{t|nn|senit|n}}
+* Persian: {{t+|fa|سمت‌الرأس|tr=samt-or-ra's}}, {{t|fa|سرسو|tr=sarsu}}
+* Polish: {{t+|pl|zenit|m}}, {{t+|pl|apogeum|n}}
+* Portuguese: {{t+|pt|zénite|m}} {{q|Portugal}}, {{t+|pt|zênite|m}} {{q|Brazil}}
+* Romanian: {{t+|ro|zenit|m}}
+* Russian: {{t+|ru|зени́т|m}}
+* Serbo-Croatian:
+*: Cyrillic: {{t|sh|зѐнӣт|m}}
+*: Latin: {{t+|sh|zènīt|m}}, {{t-check|sh|tjemenište|n}}
+* Spanish: {{t+|es|cenit|m}}, {{t+|es|cénit|m}}, {{t+|es|zenit|m}}, {{t+|es|zénit|m}}
+* Swedish: {{t+|sv|zenit}}, {{t|sv|huvudpunkt|c}}, {{t|sv|hjässpunkt|c}}
+* Tagalog: {{t|tl|ituktok}}
+* Turkish: {{t+|tr|zenit}}, {{t+|tr|başucu}}, {{t+|tr|başucu noktası}}, {{t|tr|setürreis}}, {{t+|tr|tepe}}
+* Ukrainian: {{t+|uk|зені́т|m}}
+* Vietnamese: {{t+|vi|thiên đỉnh}}
+{{trans-bottom}}
+
+{{trans-top|astronomy: highest point reached by a celestial body}}
+* Armenian: {{t+|hy|զենիթ}}
+* Bulgarian: {{t+|bg|зени́т|m}}
+* Chinese:
+*: Mandarin: {{t+|cmn|天頂|tr=tiāndǐng}}
+* Czech: {{t+|cs|nadhlavník|m}}, {{t+|cs|zenit|m}}
+* Dutch: {{t+|nl|zenit|n}}
+* Estonian: {{t+|et|seniit}}
+* Finnish: {{t+|fi|lakipiste}}
+* French: {{t+|fr|zénith|m}}
+* Galician: {{t+|gl|cénit|m}}
+* German: {{t+|de|Zenit|m}}
+* Greek: {{t+|el|ζενίθ|n}}
+* Indonesian: {{t+|id|zenit}}
+* Japanese: {{t+|ja|天頂|tr=てんちょう, tenchō}}
+* Malay: {{t+|ms|zenit}}
+* Manx: {{t|gv|ard-niau|m}}
+* Māori: {{t|mi|[[kōmata]] ([[kōmata o te rangi|o te rangi]])}}
+* Navajo: {{t|nv|yá ʼałníiʼgi}}
+* Ndonga: {{t|ng|oshanga|9}}
+* Polish: {{t+|pl|zenit|m}}
+* Portuguese: {{t+|pt|zénite|m}} {{qualifier|Portugal}}, {{t+|pt|zênite|m}} {{qualifier|Brazil}}
+* Russian: {{t+|ru|зени́т|m}}
+* Swedish: {{t+|sv|zenit}}
+* Tagalog: {{t|tl|ituktok}}
+* Turkish: {{t+|tr|zenit}}, {{t+|tr|zirve}}, {{t+|tr|doruk}}, {{t+|tr|tepe}}, {{t+|tr|ayyuk}}
+* Vietnamese: {{t+|vi|thiên đỉnh}} ({{t|vi|天頂}})
+{{trans-bottom}}
+
+{{trans-top|highest point or state; peak}}
+* Arabic: {{t|ar|سَمْت|m}}, {{t+|ar|ذُرْوَة|f}}
+* Armenian: {{t+|hy|զենիթ}}
+* Bulgarian: {{t+|bg|зени́т|m}}
+* Catalan: {{t+|ca|zenit|m}}
+* Chinese:
+*: Mandarin: {{t+|cmn|頂點|tr=dǐngdiǎn}}
+* Czech: {{t+|cs|zenit|m}}
+* Estonian: {{t+|et|seniit}}
+* Finnish: {{t+|fi|huippu}}, {{t+|fi|huipennus}}, {{t|fi|huippukohta}}, {{t+|fi|kohokohta}}
+* French: {{t+|fr|zénith|m}}
+* Galician: {{t+|gl|cénit|m}}
+* Georgian: {{t|ka|ზენიტი}}
+* German: {{t+|de|Zenit|m}}
+* Greek: {{t+|el|απόγειο|n}}, {{t+|el|ζενίθ|n}}
+*: Ancient Greek: {{t|grc|ἀκμή|f}}
+* Hindi: {{t+|hi|पराकाष्ठा|f}}, {{t+|hi|स्वर्ग|m}}, {{t+|hi|सिम्त|f}}
+* Italian: {{t+|it|zenit|m}}, {{t+|it|culmine|m}}, {{t+|it|apice|m}}
+* Japanese: {{t+|ja|頂点|tr=ちょうてん, chōten}}, {{t+|ja|絶頂|tr=ぜっちょう, zetchō}}
+* Persian: {{t+|fa|اوج|tr=owj}}
+* Polish: {{t+|pl|zenit|m}}
+* Portuguese: {{t+|pt|topo|m}}, {{t+|pt|cume|m}}
+* Russian: {{t+|ru|зени́т|m}}, {{t+|ru|расцве́т|m}}, {{t|ru|вы́сшая то́чка|f}}
+* Sanskrit: {{t|sa|पराकाष्ठा|f}}
+* Scottish Gaelic: {{t|gd|bàrr|m}}
+* Serbo-Croatian:
+*: Cyrillic: {{t|sh|зѐнӣт|m}}
+*: Latin: {{t+|sh|zènīt|m}}
+* Spanish: {{t+|es|apogeo|m}}, {{t+|es|cenit|m}}, {{t+|es|zenit|m}}, {{t+|es|cénit|m}}, {{t+|es|zénit|m}}
+* Swedish: {{t+|sv|zenit}}
+* Telugu: {{t+|te|స్వర్గము}}
+* Turkish: {{t+|tr|zirve}}, {{t+|tr|doruk}}, {{t+|tr|tepe}}, {{t+|tr|ayyuk}}
+* Ukrainian: {{t+|uk|зені́т|m}}
+* Vietnamese: {{t+|vi|cực điểm}}, {{t|vi|điểm cao nhất}}, {{t+|vi|tột đỉnh}}
+{{trans-bottom}}
+
+{{checktrans-top}}
+* Interlingua: {{t-check|ia|zenit}}
+{{trans-bottom}}
+
+===Further reading===
+* {{pedia}}
+
+===Anagrams===
+* {{anagrams|en|a=ehintz|Heintz|Hintze}}

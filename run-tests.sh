@@ -10,5 +10,10 @@ if [ -d /Library/Developer/CommandLineTools ]; then
 fi
 HERE="$(cd "$(dirname "$0")" && pwd)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-swiftc -O -swift-version 5 "$HERE"/Sources/Core/*.swift "$HERE"/Tests/CoreTests/main.swift -o "$TMP/coretests"
-"$TMP/coretests" "$HERE/fixtures"
+SQLITE_FLAGS=(-lsqlite3)
+if [ "$(uname)" != "Darwin" ]; then
+  SQLITE_FLAGS+=(-Xcc -fmodule-map-file="$HERE/Sources/Core/CSQLite/module.modulemap")
+fi
+swiftc -O -swift-version 5 "${SQLITE_FLAGS[@]}" "$HERE"/Sources/Core/*.swift "$HERE"/Tests/CoreTests/main.swift -o "$TMP/coretests"
+WORDHIPPO_REFERENCE_DB="$HERE/Resources/reference.sqlite" "$TMP/coretests" "$HERE/fixtures"
+python3 "$HERE/Tests/test_build_reference.py"

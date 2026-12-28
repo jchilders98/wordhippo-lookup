@@ -59,7 +59,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 Replacer.writeClipboard(arg("text") ?? "joyful")
             case "tab":      // self-test: click a tab ("who", "synonyms", …) as the user would
                 let n = arg("name") ?? ""
-                if n == "who" || LookupTab(rawValue: n) != nil { panelController.debugClickTab(n) }
+                if n == "who" || LookupTab(rawValue: n) != nil || ReferenceTab(rawValue: n) != nil {
+                    panelController.debugClickTab(n)
+                }
             case "select":   // self-test: set the target's selection (start,len) like a user click/drag
                 if let t = panelController.target ?? currentTargetApp(),
                    let a = Int(arg("start") ?? ""), let l = Int(arg("len") ?? "") {

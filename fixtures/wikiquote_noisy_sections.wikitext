@@ -1,0 +1,37 @@
+== Sourced ==
+* True happiness is of a retired nature, and an enemy to pomp and noise.
+** Joseph Addison
+
+== Misattributed ==
+* This misattributed line should never appear in the Wikiquote tab results.
+** Unknown
+=== Internet meme ===
+* Nested misattributed subsection quote that must also be stripped away.
+** Fake Source
+
+== Disputed ==
+* Disputed attribution quote that should be excluded from the clean list.
+** Somebody
+
+== Unsourced ==
+* Unsourced viral quote that must not surface on the Wikiquote tab.
+** Anonymous
+
+== Dialogue ==
+* Dialogue transcript line from a film that should be filtered out here.
+** Character
+=== Season 1 ===
+* Nested dialogue subsection line that must stay hidden as well.
+** Extra
+
+== Quotes about happiness ==
+* Happiness is the meaning and the purpose of life, the whole aim of human existence.
+** Aristotle
+
+== See also ==
+* See also Happiness studies and related topic pages on this wiki.
+** Wikiquote
+
+== External links ==
+* External links should never be treated as quotations in this parser.
+** Example
