@@ -52,6 +52,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
     private var etymologyEntry: EtymologyEntry?
     private var etymologyFinished = false
     private var etymologyToken = 0
+    private var challengeAutoOpened = false
     private var synonymJob: LookupJob?
     private var liveSynonyms: [String] = []
     private var lastReferenceExact: ReferenceSearchResult?
@@ -536,6 +537,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
                         else { self.showFallback(word: word, tab: tab, token: myToken, error: error) }
                     } else if case LookupError.challenge = error {
                         self.results.setGate(true)
+                        self.openChallengeIfNeeded(auto: true)
                     }
                 }
             })
@@ -545,6 +547,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         let gated: Bool
         if case LookupError.challenge = error { gated = true } else { gated = false }
         results.setGate(gated)
+        if gated { openChallengeIfNeeded(auto: true) }
         FallbackClient.shared.lookup(word: word, tab: tab) { [weak self] events, source in
             guard let self = self, self.token == myToken, self.currentReference == nil, self.who == nil else { return }
             if events.isEmpty {
@@ -563,7 +566,15 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
     }
 
     func resultsViewDidRequestChallenge(_ view: ResultsView) {
+        openChallengeIfNeeded(auto: false)
+    }
+
+    private func openChallengeIfNeeded(auto: Bool) {
         guard !currentWord.isEmpty else { return }
+        if auto && !ChallengePrompt.shouldAutoOpen(alreadyOpenedThisSession: challengeAutoOpened, windowVisible: ChallengeWindow.shared.isVisible) {
+            return
+        }
+        if auto { challengeAutoOpened = true }
         let url = WordUtil.url(word: currentWord, tab: currentTab)
         ChallengeWindow.shared.present(url: url) { [weak self] ok in
             guard let self = self, ok else { return }

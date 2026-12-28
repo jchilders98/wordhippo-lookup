@@ -52,9 +52,10 @@ li{margin:4px 0;-webkit-user-select:text}
 #ax{display:none;flex:0 0 auto;margin:8px 10px 0;padding:8px 10px;border-radius:8px;background:rgba(255,196,0,.20);color:var(--fg);font-size:11.5px;line-height:1.35}
 #ax.on{display:block}
 #ax a{color:var(--acc);cursor:pointer;font-weight:600}
-#gate{display:none;flex:0 0 auto;margin:8px 10px 0;padding:8px 10px;border-radius:8px;background:rgba(10,100,216,.12);color:var(--fg);font-size:11.5px;line-height:1.35}
+#gate{display:none;flex:0 0 auto;margin:8px 10px 0;padding:10px 12px;border-radius:8px;background:rgba(255,176,32,.28);border:1px solid rgba(196,120,0,.45);color:var(--fg);font-size:12.5px;line-height:1.4}
 #gate.on{display:block}
-#gate a{color:var(--acc);cursor:pointer;font-weight:600}
+#gate b{display:block;font-size:13px;margin:0 0 3px}
+#gate a{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:7px;background:var(--acc);color:#fff;cursor:pointer;font-weight:650;text-decoration:none}
 #srcnote{display:none;color:var(--dim);font-size:10.5px;margin:8px 0 0}
 #cm{position:fixed;z-index:50;display:none;min-width:150px;max-width:94%;padding:4px;border-radius:9px;background:rgba(246,246,248,.97);border:1px solid var(--sep);box-shadow:0 8px 28px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(20px)}
 @media (prefers-color-scheme:dark){#cm{background:rgba(44,44,48,.97)}}
@@ -135,7 +136,7 @@ section.who h3 .st{font-weight:500;letter-spacing:0;text-transform:none;font-siz
 <body>
 <div id="wrap">
   <div id="ax"><b>To replace a word in one click,</b> allow WordHippo Lookup under <span id="axpane">System Settings ▸ Privacy &amp; Security ▸ System &amp; App Protection Override</span>. If it isn’t listed, click + and add it from Applications. Lookups still work. <a id="axopen">Open Settings</a></div>
-  <div id="gate">WordHippo asked for a browser check. <a id="gateopen">Complete the check</a></div>
+  <div id="gate"><b>WordHippo needs a browser check</b>Fallback results are shown below. Click the checkbox in the check window, or open it again here. <a id="gateopen">Complete the check</a></div>
   <div id="tabs"></div>
   <div id="scroll">
     <div id="skel"></div>

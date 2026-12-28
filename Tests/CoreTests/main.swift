@@ -462,6 +462,13 @@ check(challengeHTML.contains("cf-turnstile") && challengeHTML.contains("/what-is
 check(!WordHippoChallenge.isChallenge(status: 200, body: "<html><div id=\"titleHeader\">zenith</div></html>"), "a normal results page is not a challenge")
 check(LookupError.challenge.message.contains("browser check"), "challenge error is plain language")
 check(!LookupError.challenge.message.contains("503"), "challenge error does not show raw HTTP 503")
+check(WordHippoChallenge.isVerifyURL(URL(string: "https://www.wordhippo.com/what-is/recaptcha.bot")), "Turnstile form posts to recaptcha.bot")
+check(!WordHippoChallenge.isCompletedCheck(url: URL(string: "https://www.wordhippo.com/what-is/another-word-for/zenith.html"), html: challengeHTML, sawVerifySubmit: false), "challenge page is not a completed check")
+check(WordHippoChallenge.isCompletedCheck(url: URL(string: "https://www.wordhippo.com/what-is/another-word-for/zenith.html"), html: "<html><div id=\"titleHeader\">zenith</div></html>", sawVerifySubmit: true), "redirect after recaptcha.bot with a results page completes the check")
+check(!WordHippoChallenge.isCompletedCheck(url: URL(string: "https://www.wordhippo.com/what-is/recaptcha.bot"), html: "ok", sawVerifySubmit: true), "the verify POST itself is not yet success")
+check(ChallengePrompt.shouldAutoOpen(alreadyOpenedThisSession: false, windowVisible: false), "first gated lookup auto-opens the check")
+check(!ChallengePrompt.shouldAutoOpen(alreadyOpenedThisSession: true, windowVisible: false), "later gated lookups do not auto-open again this session")
+check(!ChallengePrompt.shouldAutoOpen(alreadyOpenedThisSession: false, windowVisible: true), "an already visible check window is not opened twice")
 
 let happySyn = FallbackResults.parseDatamuse((try? Data(contentsOf: URL(fileURLWithPath: "\(dir)/datamuse_happy_syn.json"))) ?? Data(), excluding: "happy")
 check(happySyn.contains("blessed") || happySyn.contains("blissful"), "Datamuse happy synonyms parse")
