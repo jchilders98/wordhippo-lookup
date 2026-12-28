@@ -17,6 +17,7 @@ html,body{margin:0;height:100%;background:transparent;color:var(--fg);font:12.5p
 #tabs{display:flex;flex-direction:column;gap:2px;padding:4px 6px 5px;border-bottom:1px solid var(--sep);flex:0 0 auto;overflow:hidden;overflow-x:hidden}
 .tabrow{display:flex;gap:2px;width:100%;overflow:hidden}
 .tab{flex:1 1 0;min-width:0;text-align:center;padding:3px 2px;border-radius:6px;font-size:10.5px;line-height:1.25;color:var(--dim);cursor:pointer;white-space:nowrap}
+.tabrow.ref .tab{font-size:10px;padding:3px 1px}
 #tabs.who-on .tabrow.wh .tab{font-size:10px;padding:3px 1px}
 .tab:hover{background:var(--chip)}
 .tab.on{background:var(--chip-h);color:var(--fg);font-weight:600}
@@ -51,6 +52,10 @@ li{margin:4px 0;-webkit-user-select:text}
 #ax{display:none;flex:0 0 auto;margin:8px 10px 0;padding:8px 10px;border-radius:8px;background:rgba(255,196,0,.20);color:var(--fg);font-size:11.5px;line-height:1.35}
 #ax.on{display:block}
 #ax a{color:var(--acc);cursor:pointer;font-weight:600}
+#gate{display:none;flex:0 0 auto;margin:8px 10px 0;padding:8px 10px;border-radius:8px;background:rgba(10,100,216,.12);color:var(--fg);font-size:11.5px;line-height:1.35}
+#gate.on{display:block}
+#gate a{color:var(--acc);cursor:pointer;font-weight:600}
+#srcnote{display:none;color:var(--dim);font-size:10.5px;margin:8px 0 0}
 #cm{position:fixed;z-index:50;display:none;min-width:150px;max-width:94%;padding:4px;border-radius:9px;background:rgba(246,246,248,.97);border:1px solid var(--sep);box-shadow:0 8px 28px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(20px)}
 @media (prefers-color-scheme:dark){#cm{background:rgba(44,44,48,.97)}}
 #cm.on{display:block}
@@ -118,13 +123,23 @@ section.who h3 .st{font-weight:500;letter-spacing:0;text-transform:none;font-siz
 .qc{margin:8px 0;padding:10px;border-radius:8px;background:var(--chip)}
 .qc .ql{display:block;height:9px;border-radius:5px;margin:0 0 7px;background:linear-gradient(90deg,var(--chip) 25%,var(--chip-h) 50%,var(--chip) 75%);background-size:200% 100%;animation:sh 1.1s linear infinite}
 .qc .ql.s{width:42%;height:8px;margin:0}
+.etym{margin:8px 0 10px;padding:9px 10px;border-radius:8px;background:var(--chip);cursor:pointer}
+.etym:hover{background:var(--chip-h)}
+.etym h3{margin:0 0 4px}
+.etym .eo{color:var(--dim);font-size:11px;margin:0 0 6px}
+.etym .et{font-size:12.5px;line-height:1.45;-webkit-user-select:text}
+.etym .ea{margin-top:6px;color:var(--dim);font-size:11px}
+.etymlinks{margin:8px 0 2px;color:var(--dim);font-size:11px}
+.etymlinks a{color:var(--acc);cursor:pointer}
 </style></head>
 <body>
 <div id="wrap">
   <div id="ax"><b>To replace a word in one click,</b> allow WordHippo Lookup under <span id="axpane">System Settings ▸ Privacy &amp; Security ▸ System &amp; App Protection Override</span>. If it isn’t listed, click + and add it from Applications. Lookups still work. <a id="axopen">Open Settings</a></div>
+  <div id="gate">WordHippo asked for a browser check. <a id="gateopen">Complete the check</a></div>
   <div id="tabs"></div>
   <div id="scroll">
     <div id="skel"></div>
+    <div id="srcnote"></div>
     <div id="content"></div>
     <div id="empty"></div>
   </div>
@@ -137,7 +152,7 @@ section.who h3 .st{font-weight:500;letter-spacing:0;text-transform:none;font-siz
 "use strict";
 var post=function(m){try{window.webkit.messageHandlers.wh.postMessage(m)}catch(e){}};
 var WH_TABS=[["synonyms","Synonyms"],["antonyms","Antonyms"],["meaning","Meaning"],["rhymes","Rhymes"],["sentences","Sentences"]];
-var REF_TABS=[["quotes","Quotes"],["lore","Phrase & Fable"],["wikiquote","Wikiquote"]];
+var REF_TABS=[["etymology","Etymology"],["quotes","Quotes"],["lore","Phrase & Fable"],["wikiquote","Wikiquote"]];
 var CAP=150, STEP=60;
 var $=function(s){return document.querySelector(s)};
 var cur=null, got=false, tabNow="synonyms", toastT=null;
@@ -255,6 +270,11 @@ function setAccess(on,pane){
   if(pane){var p=$("#axpane"); if(p) p.textContent=pane}
   $("#ax").classList.toggle("on",!on);
 }
+function setGate(on){$("#gate").classList.toggle("on",!!on)}
+function setSource(s){
+  var n=$("#srcnote");
+  if(s){n.textContent=s;n.style.display="block"} else {n.textContent="";n.style.display="none"}
+}
 function replaceAll(evs){
   var st=$("#scroll").scrollTop;
   got=false; cur=null; $("#content").innerHTML="";
@@ -272,6 +292,7 @@ var slots={};
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 function safeURL(u){return (typeof u==="string"&&/^https?:\/\//i.test(u))?u:null}
 function setWho(avail){var t=document.querySelector('.tab[data-tab="who"]');if(t)t.classList.toggle("hide",!avail);tabsEl.classList.toggle("who-on",!!avail)}
+function setEtymology(avail){var t=document.querySelector('.tab[data-tab="etymology"]');if(t)t.classList.toggle("hide",!avail)}
 function whoReset(layout,slide){
   tabNow="who"; got=true; cur=null; slots={};
   hideSkel(); $("#content").innerHTML=""; $("#empty").style.display="none"; $("#scroll").scrollTop=0;
@@ -357,6 +378,7 @@ document.addEventListener("click",function(e){
   var t=el.closest(".tab"); if(t){post({type:"tab",tab:t.dataset.tab});return}
   var u=el.closest("[data-u]"); if(u){post({type:"openURL",url:u.dataset.u});return}
   var rc=el.closest(".refcard"); if(rc){post({type:"copyRef",text:rc.dataset.copy||""});return}
+  var et=el.closest(".etym"); if(et){post({type:"copyRef",text:et.dataset.copy||""});return}
   var w=el.closest(".wd");
   if(w){ if(e.altKey){post({type:"replace",text:w.dataset.t});return}
          post({type:"lookup",word:w.dataset.l});return}
@@ -367,6 +389,7 @@ document.addEventListener("click",function(e){
   var wh=el.closest("[data-who]"); if(wh){post({type:"whoLookup",name:wh.dataset.who});return}
   var ch=el.closest("[data-wiki]"); if(ch&&ch.dataset.wiki){post({type:"whoPick",wiki:ch.dataset.wiki});return}
   if(el.closest("#retry")){post({type:"retry"});return}
+  if(el.closest("#gateopen")){post({type:"challenge"});return}
   if(el.closest("#axopen")){post({type:"access"});return}
 });
 document.addEventListener("contextmenu",function(e){e.preventDefault()});
@@ -381,6 +404,8 @@ function hit(x,y){
   if(el&&el.closest){
     var card=el.closest(".refcard");
     if(card)return [card.dataset.copy||"", card.dataset.lookup||"", "ref"];
+    var etym=el.closest(".etym");
+    if(etym)return [etym.dataset.copy||"", "", "ref"];
   }
   return wordAt(el);
 }
@@ -416,7 +441,7 @@ function refReset(tab,slide){
   tabNow=tab; got=true; cur=null;
   hideSkel(); $("#content").innerHTML=""; $("#empty").style.display="none"; $("#scroll").scrollTop=0;
   Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){t.classList.toggle("on",t.dataset.tab===tab)});
-  if(tab==="wikiquote") quoteSkeleton(); else skeleton();
+  if(tab==="wikiquote"||tab==="etymology") quoteSkeleton(); else skeleton();
   if(slide) startSlide(slide);
 }
 function headingDup(heading, text){
@@ -460,6 +485,30 @@ function appendRelated(c, header, related){
   related.forEach(function(h){box.appendChild(refCard(h))});
   c.appendChild(box);
 }
+function etymShow(payload){
+  hideSkel();
+  var c=$("#content"); c.innerHTML="";
+  $("#empty").style.display="none";
+  var senses=payload.senses||[];
+  if(!senses.length){
+    var e=$("#empty"); e.textContent=payload.empty||"No etymology found"; e.style.display="block";
+    return;
+  }
+  senses.forEach(function(s){
+    var box=el("div","etym");
+    box.dataset.copy=payload.copy||"";
+    if(senses.length>1 && s.heading){var h=el("h3",null,s.heading); box.appendChild(h)}
+    if(s.origin) box.appendChild(el("div","eo",s.origin));
+    box.appendChild(el("div","et",s.text||""));
+    if(s.firstAttested) box.appendChild(el("div","ea",s.firstAttested));
+    c.appendChild(box);
+  });
+  var links=el("div","etymlinks");
+  links.appendChild(document.createTextNode(payload.note||"Wiktionary · CC BY-SA"));
+  if(payload.wiktionary){links.appendChild(document.createTextNode(" · ")); var a=el("a",null,"Wiktionary"); a.dataset.u=payload.wiktionary; links.appendChild(a)}
+  if(payload.etymonline){links.appendChild(document.createTextNode(" · ")); var b=el("a",null,"Etymonline"); b.dataset.u=payload.etymonline; links.appendChild(b)}
+  c.appendChild(links);
+}
 function refAppendRelated(payload){
   var st=$("#scroll").scrollTop;
   var c=$("#content");
@@ -468,7 +517,7 @@ function refAppendRelated(payload){
   appendRelated(c, payload.header, payload.hits||[]);
   $("#scroll").scrollTop=st;
 }
-window.WH={setWho:setWho,whoReset:whoReset,whoLayout:whoLayout,whoSection:whoSection,showMenu:showMenu,closeMenu:closeMenu,apply:apply,done:done,fail:fail,reset:reset,replaceAll:replaceAll,toast:toast,setHint:setHint,setAccess:setAccess,hit:hit,firstChip:firstChip,refReset:refReset,refShow:refShow,refAppendRelated:refAppendRelated};
+window.WH={setWho:setWho,setEtymology:setEtymology,setGate:setGate,setSource:setSource,whoReset:whoReset,whoLayout:whoLayout,whoSection:whoSection,showMenu:showMenu,closeMenu:closeMenu,apply:apply,done:done,fail:fail,reset:reset,replaceAll:replaceAll,toast:toast,setHint:setHint,setAccess:setAccess,hit:hit,firstChip:firstChip,refReset:refReset,refShow:refShow,etymShow:etymShow,refAppendRelated:refAppendRelated};
 post({type:"ready"});
 })();
 </script></body></html>

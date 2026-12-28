@@ -34,7 +34,7 @@ if [ ! -f "$HERE/Resources/reference.sqlite" ]; then
 fi
 cp "$HERE/Resources/reference.sqlite" "$APP/Contents/Resources/reference.sqlite"
 
-VERSION="1.4.0"
+VERSION="1.5.0"
 BUILD="$(date +%Y%m%d%H%M%S)"
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD/" "$HERE/Resources/Info.plist.in" > "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"

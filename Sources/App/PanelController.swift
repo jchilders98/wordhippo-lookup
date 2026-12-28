@@ -42,12 +42,16 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
 
     private var currentWord = ""
     private var currentTab: LookupTab = Settings.lastTab
-    private var currentReference: ReferenceTab?   // Quotes / Lore / Wikiquote; never written to Settings.lastTab
+    private var currentReference: ReferenceTab?   // Etymology / Quotes / Lore / Wikiquote; never written to Settings.lastTab
     private let referenceStore = SQLiteReferenceStore()
     private let wikiquote = WikiquoteClient.shared
+    private let etymology = EtymologyClient.shared
     private var wikiquotePage: WikiquotePage?
     private var wikiquoteError: String?
     private var wikiquoteToken = 0
+    private var etymologyEntry: EtymologyEntry?
+    private var etymologyFinished = false
+    private var etymologyToken = 0
     private var synonymJob: LookupJob?
     private var liveSynonyms: [String] = []
     private var lastReferenceExact: ReferenceSearchResult?
@@ -174,7 +178,7 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
     /// Opens the HTTP connection ahead of time (WKWebView is already loading its local page).
     func prewarm() { client.prewarm(); WhoHTTP.shared.prewarm() }
 
-    func clearCache() { cache.clear(); WhoHTTP.shared.clear(); wikiquote.clearCache() }
+    func clearCache() { cache.clear(); WhoHTTP.shared.clear(); wikiquote.clearCache(); etymology.clearCache() }
 
     // MARK: Presenting
 
@@ -190,13 +194,17 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         currentReference = nil
         wikiquotePage = nil
         wikiquoteError = nil
+        etymologyEntry = nil
+        etymologyFinished = false
         showPanel()
         refreshAccessBanner()
         prefetchWikiquote(word: word, synonyms: cachedSynonyms(for: word))
+        prefetchEtymology(word: word)
         // Remember where the word sits in the target app, so Replace can verify / restore it later.
         DispatchQueue.main.async { [weak self] in self?.replacer.rememberSelection(in: target) }
         nameGuess = Settings.detectNames ? NameDetector.detect(raw) : nil
         results.setWhoAvailable(nameGuess != nil)
+        results.setEtymologyAvailable(EtymologyQuery.isEligible(word))
         if let g = nameGuess {
             DebugLog.log("name detected \"\(g.name)\" kind=\(g.kind.rawValue)")
             whoLookup(WhoRef(name: g.name, kind: g.kind, wiki: nil, roleHint: g.roleHint), pushCurrent: false, slide: 0)
@@ -299,6 +307,8 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         currentReference = nil
         currentWord = ref.name
         prefetchWikiquote(word: ref.name, synonyms: cachedSynonyms(for: ref.name))
+        prefetchEtymology(word: ref.name)
+        results.setEtymologyAvailable(EtymologyQuery.isEligible(ref.name))
         titleLabel.stringValue = ref.wiki ?? ref.name
         pill.setWord(ref.name)
         updateHistoryButtons()
@@ -472,6 +482,8 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         currentTab = tab
         Settings.lastTab = tab
         prefetchWikiquote(word: word, synonyms: cachedSynonyms(for: word))
+        prefetchEtymology(word: word)
+        results.setEtymologyAvailable(EtymologyQuery.isEligible(word))
         titleLabel.stringValue = word
         pill.setWord(word)
         updateHistoryButtons()
@@ -483,6 +495,8 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
 
         // 1. Immediately: skeleton (or cached results) — before any network traffic.
         results.reset(tab: tab, slide: slide)
+        results.setGate(false)
+        results.setSource("")
         let key = WordUtil.cacheKey(word: word, tab: tab)
         let cached = cache.get(key)
         if let c = cached { results.replaceAll(c.events) }
@@ -518,10 +532,44 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
                     }
                 case .failure(let error):
                     if cached == nil {
-                        if received > 0 { self.results.finish() } else { self.results.fail(PanelController.describe(error)) }
+                        if received > 0 { self.results.finish() }
+                        else { self.showFallback(word: word, tab: tab, token: myToken, error: error) }
+                    } else if case LookupError.challenge = error {
+                        self.results.setGate(true)
                     }
                 }
             })
+    }
+
+    private func showFallback(word: String, tab: LookupTab, token myToken: Int, error: Error) {
+        let gated: Bool
+        if case LookupError.challenge = error { gated = true } else { gated = false }
+        results.setGate(gated)
+        FallbackClient.shared.lookup(word: word, tab: tab) { [weak self] events, source in
+            guard let self = self, self.token == myToken, self.currentReference == nil, self.who == nil else { return }
+            if events.isEmpty {
+                self.results.fail(PanelController.describe(error))
+                self.results.setGate(gated)
+                return
+            }
+            self.results.replaceAll(events)
+            self.results.setSource(source)
+            self.results.setGate(gated)
+            if tab == .synonyms {
+                let syn = WikiquoteResolver.synonyms(from: events, excluding: word, limit: ReferenceBackfill.synonymLimit)
+                if !syn.isEmpty { self.noteSynonymsArrived(syn) }
+            }
+        }
+    }
+
+    func resultsViewDidRequestChallenge(_ view: ResultsView) {
+        guard !currentWord.isEmpty else { return }
+        let url = WordUtil.url(word: currentWord, tab: currentTab)
+        ChallengeWindow.shared.present(url: url) { [weak self] ok in
+            guard let self = self, ok else { return }
+            self.results.setGate(false)
+            self.lookup(word: self.currentWord, tab: self.currentTab, pushCurrent: false, slide: 0)
+        }
     }
 
     private static func describe(_ error: Error) -> String {
@@ -556,6 +604,10 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         else if let r = e.reference {
             currentWord = e.word
             currentTab = e.tab
+            results.setEtymologyAvailable(EtymologyQuery.isEligible(e.word))
+            if etymologyEntry?.word != EtymologyQuery.lookupWord(e.word) {
+                prefetchEtymology(word: e.word)
+            }
             showReference(r, slide: slide)
         }
         else { lookup(word: e.word, tab: e.tab, pushCurrent: false, slide: slide) }
@@ -597,11 +649,15 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
         job?.cancel(); job = nil
         currentReference = tab
         updateHistoryButtons()
-        results.setHint("Click a card to copy · right-click for Copy or Look up on WordHippo")
+        results.setHint(tab == .etymology
+            ? "Click the etymology to copy · links open Wiktionary or Etymonline"
+            : "Click a card to copy · right-click for Copy or Look up on WordHippo")
         results.refReset(tab: tab, slide: slide)
         token += 1
         let myToken = token
         switch tab {
+        case .etymology:
+            showEtymology()
         case .quotes, .lore:
             let kind: ReferenceKind = (tab == .quotes) ? .quote : .lore
             relatedShown = false
@@ -713,6 +769,66 @@ final class PanelController: NSObject, NSWindowDelegate, ResultsViewDelegate {
             payload["relatedHeader"] = ReferenceBackfill.relatedHeader(matched) ?? "Related"
         }
         results.refShow(payload)
+    }
+
+    private func prefetchEtymology(word: String) {
+        etymologyToken += 1
+        let my = etymologyToken
+        etymologyEntry = nil
+        etymologyFinished = false
+        guard EtymologyQuery.isEligible(word) else {
+            etymologyFinished = true
+            return
+        }
+        etymology.fetch(word: word) { [weak self] entry in
+            guard let self = self, self.etymologyToken == my else { return }
+            self.etymologyEntry = entry
+            self.etymologyFinished = true
+            if self.currentReference == .etymology { self.renderEtymology() }
+        }
+    }
+
+    private func showEtymology() {
+        let ready = etymologyEntry != nil && etymologyEntry?.word == EtymologyQuery.lookupWord(currentWord)
+        switch EtymologyTabPhase.afterClick(
+            eligible: EtymologyQuery.isEligible(currentWord),
+            entryReady: ready,
+            finished: etymologyFinished && ready
+        ) {
+        case .ready, .empty:
+            renderEtymology()
+        case .loading, .idle:
+            etymology.fetch(word: currentWord) { [weak self] entry in
+                guard let self = self, self.currentReference == .etymology else { return }
+                self.etymologyEntry = entry
+                self.etymologyFinished = true
+                self.renderEtymology()
+            }
+        }
+    }
+
+    private func renderEtymology() {
+        guard let entry = etymologyEntry, !entry.isEmpty else {
+            results.etymShow(["senses": [], "empty": "No etymology found"])
+            return
+        }
+        let senses: [[String: Any]] = entry.senses.map { s in
+            var row: [String: Any] = [
+                "heading": s.heading,
+                "origin": s.origin,
+                "text": s.text,
+            ]
+            if let a = s.firstAttested { row["firstAttested"] = a }
+            return row
+        }
+        results.etymShow([
+            "senses": senses,
+            "copy": entry.clipboardText,
+            "note": "Wiktionary · CC BY-SA",
+            "wiktionary": entry.wiktionaryURL,
+            "etymonline": entry.etymonlineURL,
+            "empty": "No etymology found",
+        ])
     }
 
     private func renderWikiquote() {

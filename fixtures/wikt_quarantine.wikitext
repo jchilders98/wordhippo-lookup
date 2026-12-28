@@ -1,0 +1,372 @@
+==English==
+{{was wotd|2009|April|21}}
+{{wp}}
+
+===Alternative forms===
+* {{alter|en|Quarantine|quarentine|quarantin|quaranteen|quarantain|quarantaine|quarrentine|quarantene|quarentene|quarentyne|querentyne||obsolete}}
+
+===Etymology===
+From {{der|en|la-med|quarentena}} and {{m|la|quarentīna||40-day [[period]], [[Lent]]}} via {{inh|en|enm|quarentine}}, {{der|en|nrf|quarenteine}}, {{der|en|fr|quarenteine}}, and {{der|en|it|quarantina}}, via proposed {{der|en|la-lat|*quaranta}} + {{m|la|-ēna|pos=forming [[distributive]] adjectives}}, from {{der|en|la|quadrāgintā||[[four]] [[ten]]s, 40}}.
+
+In reference to French politics, [[calque]] of {{der|en|fr|quarantaine}} after edicts of {{w|Louis IX of France|Louis IX}}. In reference to a severance of political relations, popularized by the {{w|Franklin Delano Roosevelt|Roosevelt}} administration's 1937 approach to the [[Axis powers]] and the later {{w|John Fitzgerald Kennedy|Kennedy}} administration's 1962 approach to [[Cuba]] during the {{w|Cuban Missile Crisis|missile crisis}}.
+
+===Pronunciation===
+* {{IPA|en|/ˈkwɔɹ.ən.tin/|/ˈkɔɹ.ən.tin/|a=GA}}
+* {{IPA|en|/ˈkwɑɹ.ən.tin/|a=NYC}}
+* {{IPA|en|/ˈkwɒɹ.ən.tiːn/|/ˈkwɒrn̩tiːn/|a=RP}}
+* {{audio|en|en-us-quarantine.ogg|a=US}}
+* {{audio|en|en-au-quarantine.ogg|a=AU}}
+
+===Noun===
+{{en-noun|~}}
+
+# A [[period]] of 40 [[day]]s, [[particularly]]
+#* {{RQ:Defoe Plague Year|page=235
+|passage=Now the Question seems to [[lie|lye]] thus, where lay the Seeds of the Infection all this while? How came it to stop so long, and not stop any longer? Either the Distemper did not come immediately by Contagion from Body to Body, or if it did, then a Body may be capable to continue infected, without the Disease discovering itself, many Days, nay Weeks together, even not a '''Quarantine''' of Days only, but Soixantine, not only 40 Days but 60 Days or longer.}}
+## {{lb|en|historical|_|law}} The 40-[[day]] [[period]] during which a [[widow]] [[is]] [[entitled]] to [[remain]] in [[her]] [[deceased]] [[husband]]'s [[home]] while [[any]] [[dower]] [[is]] [[collect]]ed and [[return]]ed.
+##* {{c.|1523}}, John Rastell, ''Exposiciones Terminorum Legum Anglorum'', fol. 4v:
+##*: '''Querentyne''' is where a man [[dies|dyeth]] [[seized|seisyd]] of a [[manor|maner]] place and other [[lands|landis]] [[whereof|where of]] the [[wife|wyfe]] ought to be [[endowed|indowed]], [[then|than]] the woman shall hold the [[manor|maner]] place by [[XL#Number|.xl.]] days within which [[time|tyme]] her [[dower]] [[shall|shal]][[be]] to her [[assigned|assyned]].
+## {{lb|en|historical}} The 40-[[day]] [[period]] of [[isolation]] [[required]] after {{w|1448}} at [[Venice]]'s [[lazaret]] to [[avoid]] [[renew]]ed [[outbreak]]s of the [[bubonic plague]] and [[identical]] [[policies]] in [[other]] [[location]]s.
+## {{lb|en|historical}} A 40-[[day]] [[period]] [[formerly]] [[impose]]d by the [[French]] [[king]] upon [[warring]] [[noble]]s during which [[they]] were [[forbidden]] from [[exact]]ing [[revenge]] or [[continuing]] to [[fight]].
+##* '''1728''', Ephraim Chambers, ''{{w|Cyclopædia, or an Universal Dictionary of Arts and Sciences|Cyclopaedia}}'', "'''Quarantaine'''":
+##*: '''Quarantain''' of the King, is a Truce of forty Days appointed by {{w|Louis IX of France|S. Louis}}; during which it was expressly forbid to take any Revenge of the Relation or Friends of People.
+##* {{quote-book|en|year=1818|author=Alexander Ranken|title=The History of France|volume=IV|page=233
+|passage=Forty days, called the King's '''quarantain''', were allowed the friends or relations of a principal in a private war to grant or find security.}}
+# A [[period]], [[instance]], or [[state]] of [[isolation]] from the [[general public]] or from [[native]] [[livestock]] and [[flora]] [[enact]]ed to [[prevent]] the [[spread]] of [[any]] [[contagious]] [[disease]].
+#: {{ux|en|The tourists were put in '''quarantine''' to ensure none of them would be able to spread the plague.}}
+#* '''1649''', ''Moderate Intelligencer'', No. 236, p. 2279:
+#*: From [[Toulon]]... Our [[galleys|Gallyes]] which were upon the point of finishing their '''Quarantaine''', and entering into this Port, have been hindred from it by [[the|th']][[arrival]] of three others that were out [[a-|a]] roaming.
+#* '''1663 Nov. 26''', {{w|Samuel Pepys}}, [[w:Pepys' Diary|Diary]], Vol. IV, p. 399:
+#*: Making of all ships coming from thence... to perform their '''Quarantine''' (for 30 days as Sir Richard Browne expressed it... contrary to the import of the word; though in the general acceptation, it signifies now the thing, not the time spent in doing it).
+#* {{quote-book|en|year=1796|author=Edward Darwin|title=Zoonomia|volume=II|page=265
+|passage=This dreadful malady might be annihilated by making all the dogs in Great Britain perform a kind of '''quarantine''', by shutting them up for a certain number of weeks.}}
+#* {{RQ:Landon Romance|pages=137–138|passage=The lady stared; but a single question elicited the fatal truth—the vessel was under '''quarantine''', and once on board there was no quitting it.}}
+#* {{RQ:Dickens Little Dorrit|passage=‘... these people are always howling. Never happy otherwise... the French people. They’re always at it. As to [[Marseilles]], we know what [[Marseilles]] is. It sent {{w|La Marseillaise|the most insurrectionary tune}} into the world that was ever composed. It couldn’t exist without [[aller#French|allonging]] and [[marcher#French|marshonging]] to something or other—victory or death, or blazes, or something.’<br>‘[[aller#French|Allong]] and [[marcher#French|marshong]], indeed. It would be more creditable to you, I think, to let other people [[aller#French|allong]] and [[marcher#French|marshong]] about their lawful business, instead of shutting ‘em up in '''quarantine'''!’<br>‘Tiresome enough,’ said the other.|page=12}}
+#* {{quote-book|en|year=1859|author=John Mounteney Jephson; et al|title=Narrative of a Walking Tour in Brittany|page=77
+|passage=The [[leper]]s often sought a voluntary death as the only escape from their perpetual '''quarantine'''.}}
+#* '''1922''', ''Encyclopaedia Britannica'', 12th ed., Vol. XXX, p. 925:
+#*: Formerly great stress was laid on the value of '''quarantine'''; all plant imports were grown in a '''quarantine''' ground under the supervision of a Government botanist until it was certain that they had no disease.
+#* {{quote-web|url=https://www.taiwannews.com.tw/en/news/3900962|en|date=20 March 2020|work=w:Taiwan News|title=Next 14 Days Are Critical for Taiwan's Wuhan Virus Battle: Tsai|author=Keoni Everington|passage=2. {{w|Tsai Ing-wen|Tsai}} called on the public not to incite hatred or blame others for the epidemic. She then offered thanks to everyone who has dutifully followed home '''quarantine''' and self-health management protocols.|archiveurl=https://web.archive.org/web/20230426001931/https://www.taiwannews.com.tw/en/news/3900962|archivedate=26 April 2023}}
+# {{lb|en|figurative}} A [[similar]] [[period]], [[instance]], or [[state]] of [[rigidly]] [[enforced]] or [[self-]][[enforced]] [[detention]] or [[isolation]].
+#* {{quote-book|en|year=1667|author=John Denham|title=The Second Advice to a Painter|pages=13–14
+|passage=Now treating ''{{w|Edward Montagu, 1st Earl of Sandwich|Sandwich}}'' seems the fittest choice<br>For ''Spain'', there to condole and to [[rejoice|rejoyce]]:<br>He meets the ''French'', but to avoid all harms,<br>Slips into ''[[Groine]]'', Embassies bears no Arms.<br>There let him languish a long '''Quarrentine''',<br>And [[never|ne're]] to ''England'' come, till he be clean.}}
+#* '''1816 Nov. 27''', {{w|Lord Byron}}, Letter:
+#*: What I wish to put under '''Quarantine''' are ''family events''—& all allusion thereto past—present—or to come.
+# A [[place]] where [[such]] [[isolation]] is [[enforced]], a [[lazaret]].
+#* '''1806 April''', {{w|Reginald Heber}}, Journal:
+#*: They bring wood, millet, rye, barley, and a little wheat to the '''quarantine''' to barter with the [[Cossak]]s for salt.
+# {{lb|en|colloquial}} A period of time where people are not allowed to leave their homes to contain the spread of an [[infectious disease]].
+#: {{synonyms|en|lockdown|stay-at-home order}}
+# {{lb|en|politics|figurative}} A [[blockade]] of [[trade]], [[suspension]] of [[diplomatic relations]], or [[other]] [[action]] [[whereby]] [[one]] [[country]] [[seek]]s to [[isolate]] [[another]].
+#* '''1891 Dec. 16''', ''{{w|New York Times}}'', p. 1:
+#*: When a [[great power]] establishes diplomatic '''quarantine''' against them it is well not to go too far on a course on which they appear to be embarking with a light heart.
+#* '''1937 Oct. 6''', ''{{w|New York Herald Tribune}}'', p. 1:
+#*: {{w|Franklin Delano Roosevelt|President Roosevelt}} today challenged the effectiveness of a policy of [[neutrality]] in keeping the [[United States]] at peace and advocated instead a collective ‘'''quarantine'''’ of aggressor nations.
+#* '''1962 Oct. 22''', {{w|John Fitzgerald Kennedy}}, [https://www.jfklibrary.org/learn/about-jfk/historic-speeches/address-during-the-cuban-missile-crisis Address to the American People]:
+#*: To halt {{w|Cuban Missile Crisis|this offensive buildup}}, a strict '''quarantine''' on all offensive military equipment under shipment to [[Cuba]] is being initiated. All ships of any kind bound for [[Cuba]] from whatever nation or port will, if found to contain cargoes of offensive weapons, be turned back. This '''quarantine''' will be extended, if needed, to other types of cargo and carries.
+# {{lb|en|computing|figurative}} An isolation of one program, drive, computer, etc. from the rest of a computer network to limit the damage from a [[bug]], [[computer virus]], etc.
+#* '''1988 Mar. 21''', ''InfoWorld'':
+#*: Also included is Canary, a ‘'''quarantine'''’ program for use as a sample to test for a virus by pairing it with new or suspect programs.
+#* '''1989 Feb. 2''', ''American Banker'', p. 8:
+#*: At least one expert says... that a '''quarantine''' can be futile if the software is infected with a time-activated virus.
+# {{lb|en|computing|figurative}} The program, drive, computer, etc. thus isolated.
+#* '''2004 Dec.''', ''.Net'', No. 131, p. 71:
+#*: If they click on the link then they're added to your approved senders list and their message is moved to your inbox; if they don't, the message stays in '''quarantine'''.
+
+====Synonyms====
+* {{sense|place for quarantine}} {{l|en|lazaret}}, {{l|en|lazaretto}}, {{l|en|lazar house}} {{q|fig.}}
+
+====Hyponyms====
+* {{sense|place for quarantine}} {{l|en|leprosarium}}, {{l|en|lazar house}} {{q|leprosy}}
+
+====Derived terms====
+{{col|en|nonquarantine|prequarantine|quaranteam|quarantinee|quarantini|quarantinism|quarantinist|community quarantine
+|free quarantine
+|K-Quarantine
+|quarantine-breaking
+|quarantine flag
+|quarantine ground
+|quarantine kennel
+|quarantine officer
+|quarantine station
+|queerantine
+}}
+
+====Translations====
+{{trans-top|40-day period in general}}
+* French: {{t+|fr|quarantaine|f}}
+* Latin: {{t|la|quadragēna|f}}, {{t|la|quarentena|f}}, {{t|la|quarentīna|f}}, {{t|la|carēna|f}} {{q|fasting}}
+{{trans-bottom}}
+
+{{trans-top|40-day period during which a widow is entitled to remain in her deceased husband's home}}
+{{trans-bottom}}
+
+{{trans-top|40-day period of isolation required after 1448 at Venice's lazaret}}
+* French: {{t+|fr|quarantaine|f}}
+{{trans-bottom}}
+
+{{trans-top|40-day period formerly imposed by the French king prohibiting fighting}}
+{{trans-bottom}}
+
+{{trans-top|a period, instance, or state of isolation to prevent the spread of disease}}
+* Afrikaans: {{t+|af|kwarantyn}}
+* Albanian: {{t+|sq|karantinë|f}}
+* Arabic: {{t|ar|حَجْر صِحِّيّ|m}}, {{t|ar|عَزْل|m}}, {{t|ar|كَرَنْتِينَة|f}} {{q|archaic}}
+*: Algerian Arabic: {{t|arq|حَجْر|m|tr=ḥajr}}
+*: Hijazi Arabic: {{t|acw|حَجِر|m|tr=ḥajir}}, {{t|acw|حَجر صِحِّي|m|tr=ḥajir ṣiḥḥi}}
+* Armenian: {{t+|hy|կարանտին}}
+* Azerbaijani: {{t|az|karantin}}
+* Belarusian: {{t|be|каранты́н|m}}, {{t|be|каранці́н|m}}
+* Bulgarian: {{t|bg|каранти́на|f}}
+* Catalan: {{t+|ca|quarantena|f}}
+* Chinese:
+*: Mandarin: {{t+|cmn|隔離|tr=gélí}}, {{t+|cmn|檢疫|tr=jiǎnyì}}
+* Cornish: {{t|kw|enysekter|m}}
+* Czech: {{t+|cs|karanténa|f}}
+* Danish: {{t|da|karantæne|c}}
+* Dutch: {{t+|nl|quarantaine|f}} {{q|action}}, {{t+|nl|quarantaineperiode|f}} {{q|duration}}
+* Esperanto: {{t|eo|kvaranteno}}
+* Estonian: {{t|et|karantiin}}
+* Faroese: {{t|fo|sóttverja|f}}, {{t|fo|sóttarhald|n}}
+* Finnish: {{t+|fi|karanteeni}}
+* French: {{t+|fr|quarantaine|f}}
+* Galician: {{t+|gl|corentena|f}}
+* Georgian: {{t|ka|კარანტინი}}
+* German: {{t+|de|Quarantäne|f}}
+* Greek: {{t+|el|απομόνωση|f}}, {{t+|el|καραντίνα|f}}
+* Hebrew: {{t|he|הֶסְגֵּר|m|tr=hesger}}, {{t|he|קָרַנְטִינָה|f|tr=karantina}}, {{t|he|בידוד|m|tr=bidúd|alt=בידוד / בִּדוּד}}
+* Hindi: {{t|hi|क्वारंटीन}}, {{t|hi|संगरोध|m}}
+* Hungarian: {{t+|hu|karantén}}
+* Icelandic: {{t|is|sóttkví|f}}
+* Ido: {{t+|io|quaranteno}}
+* Indonesian: {{t+|id|karantina}}
+* Irish: {{t|ga|coraintín}}
+* Italian: {{t+|it|quarantena|f}}
+* Japanese: {{t+|ja|検疫|tr=けんえき, ken'eki}}
+* Kazakh: {{t|kk|карантин}}
+* Korean: {{t+|ko|검역(檢疫)}}, {{t+|ko|격리(隔離)}}
+* Kyrgyz: {{t|ky|карантин}}
+* Latin: {{t|la|quarantanna|f}}
+* Latvian: {{t|lv|karantīna|f}}
+* Lithuanian: {{t|lt|karantinas|m}}
+* Macedonian: {{t|mk|каранти́н|m}}
+* Malay: {{t|ms|pupuh}} {{q|obsolete, in Kelantan and Yala}}, {{t+|ms|kuarantin}} {{q|Malaysia}}, {{t|ms|karantina}} {{q|Riau, Sumatra}}
+* Māori: {{t|mi|taratahi}}
+* Mongolian:
+*: Cyrillic: {{t+|mn|карантин}}
+* Norwegian:
+*: Bokmål: {{t+|nb|karantene|m}}
+* Persian: {{t+|fa|قرنطینه|tr=qarantine}}
+* Polish: {{t+|pl|kwarantanna|f}}
+* Portuguese: {{t+|pt|quarentena|f}}
+* Romanian: {{t+|ro|carantină|f}}
+* Russian: {{t+|ru|каранти́н|m}}
+* Serbo-Croatian:
+*: Cyrillic: {{t|sh|каранте́на|f}}, {{t|sh|карантин|m}}
+*: Latin: {{t+|sh|karanténa|f}}, {{t|sh|karantin|m}}
+* Slovak: {{t|sk|karanténa|f}}
+* Slovene: {{t|sl|karantena|f}}
+* Spanish: {{t+|es|cuarentena|f}}
+* Swahili: {{t|sw|karantini|cn|cn}}
+* Swedish: {{t+|sv|karantän|c}}
+* Tagalog: {{t|tl|kuwarentenas}}, {{t|tl|pahiwalay}}
+* Tajik: {{t|tg|карантин}}
+* Tamil: {{t+|ta|ஒடுக்கம்}}
+* Thai: {{t+|th|การกักกัน}}, {{t+|th|การกักตัว}}
+* Turkish: {{t+|tr|karantina}}
+* Turkmen: {{t|tk|karantin}}
+* Ukrainian: {{t+|uk|каранти́н|m}}
+* Urdu: {{t|ur|قرنطینہ|tr=qarantína}}
+* Uzbek: {{t+|uz|karantin}}
+* Vietnamese: {{t|vi|phong tỏa kiểm dịch}}, {{t|vi|phong tỏa dịch bệnh}} {{q|general action}}; {{t|vi|thời gian cách ly}}, {{t|vi|thời gian kiểm dịch}} {{q|general period}}; {{t+|vi|cách ly|alt=sự cách ly}}, {{t+|vi|kiểm dịch|alt=sự kiểm dịch}} {{q|for ships}}
+{{trans-bottom}}
+
+{{trans-top|(''figurative'') any rigorously enforced isolation}}
+* Afrikaans: {{t+|af|kwarantyn}}
+* Czech: {{t+|cs|karanténa|f}}
+* Danish: {{t|da|karantæne|c}}
+* Dutch: {{t+|nl|quarantaine|f}}, {{t+|nl|afzondering|f}}
+* Finnish: {{t+|fi|karanteeni}}
+* French: {{t+|fr|quarantaine|f}}
+* Greek: {{t+|el|απομόνωση|f}}
+* Polish: {{t+|pl|kwarantanna|f}}
+* Portuguese: {{t+|pt|quarentena|f}}
+* Russian: {{t+|ru|каранти́н|m}}
+* Swedish: {{t+|sv|karantän|c}}
+* Vietnamese: {{t+|vi|cách ly|alt=sự cách ly}}, {{t+|vi|kiểm dịch|alt=sự kiểm dịch}}
+{{trans-bottom}}
+
+{{trans-top-also|a place used for quarantining|lazaret}}
+* Czech: {{t+|cs|karanténa|f}}
+* Danish: {{t|da|karantæne|c}}
+* Dutch: {{t+|nl|quarantaine|f}}, {{qualifier|if a port}} {{t|nl|quarantainehaven}}
+* Finnish: {{t+|fi|karanteeni}}
+* Greek: {{t+|el|λοιμοκαθαρτήριο|n}}
+* Hungarian: {{t+|hu|karantén}}, {{t+|hu|vesztegzár}}
+* Polish: {{t+|pl|kwarantanna|f}}
+* Portuguese: {{t+|pt|quarentena|f}}
+* Russian: {{t+|ru|изоля́тор|m}}
+* Vietnamese: {{t|vi|khu cách ly}}, {{t|vi|khu kiểm dịch}}
+{{trans-bottom}}
+
+{{trans-top|blockade of trade, suspension of diplomatic relations, etc.}}
+{{trans-bottom}}
+
+{{trans-top|isolation of suspected files}}
+* Afrikaans: {{t+|af|kwarantyn}}
+* Finnish: {{t+|fi|karanteeni}}
+* French: {{t+|fr|quarantaine|f}}
+* Polish: {{t+|pl|kwarantanna|f}}
+* Portuguese: {{t+|pt|quarentena|f}}
+{{trans-bottom}}
+
+{{trans-top|program, drive, etc. that is isolated}}
+{{trans-bottom}}
+
+{{checktrans-top}}
+* Esperanto: {{t-check|eo|kvaranteno}}
+* German: {{t+check|de|Quarantäne|f}}
+* Interlingua: {{t-check|ia|quarantena}}
+* Italian: {{qualifier|all senses}} {{t+check|it|quarantena|f}}
+{{trans-bottom}}
+
+===Verb===
+{{en-verb}}
+
+# {{lb|en|transitive}} To [[place]] into [[isolation]] to [[prevent]] the [[spread]] of [[any]] [[contagious]] [[disease]].
+#: {{ux|en|[[Venice]] began '''quarantining''' incoming ships for 40 days in 1448 to prevent further outbreaks of [[bubonic plague]].}}
+#* '''1803 Feb. 17''', ''Maryland Gazette'', Letter:
+#*: We... sent our boat on board a French [[man of war]] lying in the bay, with a letter for our [[consul]]; captain Murray not wishing to have any communication with the shore, for fear of being '''quarantined''' at the next port he went to.
+#* '''1866 July 26''', ''The Times'', p. 10:
+#*: On sanitary grounds [[Morocco]] could certainly show better cause for placing a quarantine on [[Spain]] than Spain for '''quarantining''' Morocco.
+# {{lb|en|intransitive}} To [[enter]] or [[stay]] in [[#Noun|quarantine]], [[particularly]] to [[self-quarantine]] to [[avoid]] an [[epidemic]] [[disease]].
+#: {{ux|en|International travelers must '''quarantine''' themselves at their own expense in a designated hotel for 14 days upon arrival.}}
+#* '''1928 Aug. 7''', ''Daily News'', p. 7:
+#*: The ''Mauretania''... is expected to ‘'''quarantine'''’ at [[New York]] at 10 a.m. tomorrow.
+#* '''1995 May 12''', ''Daily Oklahoman'':
+#*: She brought her dog home, and that's a big step. Dogs have to '''quarantine''' for six months in England.
+#* '''2020 April 10''', ''{{w|The Guardian}}'':
+#*: Australians returning from overseas have been required to '''quarantine''' for 14 days since 15 March, with mandatory stays inside hotel rooms enforced since 29 March.
+# {{lb|en|intransitive|obsolete}} To [[impose]] a [[#Noun|quarantine]], to [[establish]] [[#Noun|quarantine]] [[regulation]]s.
+#* '''1879 July 22''', ''The Times'', p. 12:
+#*: It has just been announced that [[Norfolk]], [[Va.]], and [[Holly Springs]], [[Miss.]], have '''quarantined''' against [[Memphis]].
+# {{lb|en|figurative|transitive}} {{synonym of|en|isolate}} ''[[more]] [[generally]]''.
+#: {{ux|en|{{w|John Fitzgerald Kennedy|J.F.K.}} "'''quarantined'''" [[Cuba]] rather than blockading it to avoid needless escalation of the conflict.}}
+#* '''1804 Dec. 20''', {{w|Washington Irving}}, Letter:
+#*: ...where I should be detained, '''Quarantined''', [[smoked|smoaked]] & [[vinegared|vinegard]]...
+#* '''1988 Jan. 31''', ''{{w|Los Angeles Times}}'', p. 1:
+#*: No computer system or even individual PC is safe from a virus unless it is isolated—'''quarantined''', in effect—from all others.
+# {{lb|en|figurative|transitive}} {{synonym of|en|restrict}}.
+#* '''1850 July 27''', ''Chamber's Edinburgh Journal'', p. 49:
+#*: Did any moral taint hang about me that '''quarantined''' my entrance into its circle?
+#* {{quote-book|en|year=c. 1912|author=E.H. Grubb; et al|title=Potato|page=479
+|passage=The parliament of [[Ireland|the island]]... '''quarantined''' Great Britain against sending any potatoes into the island.}}
+
+====Derived terms====
+{{col3|en
+|quarantinable
+|quarantined<!--adjective-->
+|quarantiner
+|self-quarantine|requarantine|unquarantine
+}}
+
+====Translations====
+{{trans-top|to place in quarantine to prevent the spread of disease}}
+* Dutch: {{t+|nl|afzonderen}}, {{t+|nl|isoleren}}, {{t-check|nl|in [[quarantaine]] [[plaatsen]]}}
+* Finnish: {{t+|fi|eristää}}
+* French: {{t|fr|[[mettre]] en [[quarantaine]]}}
+* Greek: {{t|el|βάζω σε καραντίνα}}
+* Spanish: {{t+|es|encuarentenar}}, {{t+|es|cuarentenar}}
+* Vietnamese: {{t+|vi|cách ly}}, {{t+|vi|phong tỏa}}
+{{trans-bottom}}
+
+{{trans-top|to enter into or remain in quarantine}}
+* Armenian: {{t|hy|կարանտինի ենթարկել}}
+* Czech: {{t|cs|[[dát]] [[do]] [[karanténa|karantény]]}}
+* Dutch: {{t-check|nl|in [[quarantaine]] [[zetten]]}}
+* Esperanto: {{t|eo|kvaranteni}}
+* Estonian: {{t|et|karantiini panema}}, {{t|et|isoleerima}}
+* Finnish: {{t|fi|[[panna]] [[karanteeniin]]}}, {{t|fi|[[asettaa]] karanteeniin}}, {{t+|fi|eristää}}
+* Georgian: {{t|ka|კარანტინში მოქცევა}}, {{t|ka|კარანტინს დაქვემდებარება}}
+* German: {{t-check|de|[[unter]] [[Quarantäne]] [[stellen]]}} <!-- was "[[unter]] [[Quarantäne]] [[stellen]]" - assumed sum-of-parts; if an idiom, remove the wikilinks to the individual words. see [[User:Kephir/gadgets/xte#Translation_fixing]] -->
+* Greek: {{t+|el|απομονώνω}}
+* Hungarian: {{t+|hu|elkülönít}}, {{t|hu|karanténba helyez}}, {{t|hu|karanténba zár}}
+* Indonesian: {{t+|id|mengarantina}}, {{t+|id|mengarantinakan}}
+* Interlingua: {{t|ia|quarantenar}}
+* Italian: {{t-check|it|[[mettere]] in [[quarantena]]}} <!-- was "[[mettere]] in [[quarantena]]" - assumed sum-of-parts; if an idiom, remove the wikilinks to the individual words. see [[User:Kephir/gadgets/xte#Translation_fixing]] -->
+* Lao: {{t|lo|ກັກກັນ}}, {{t|lo|ກັກໂຕ}}, {{t|lo|ກັກດ່ານ}}
+* Persian: {{t|fa|قرنطینه کردن}}
+* Polish: {{t|pl|poddać kwarantannie|pf}}
+* Portuguese: {{t+|pt|quarentenar}}
+* Serbo-Croatian: {{t|sh|staviti u karantenu}}
+* Spanish: {{t+|es|[[cuarentenar]]([[se]])}}, {{t|es|encuarentenarse}}
+* Swedish: {{t-check|sv|[[sätta]] i [[karantän]]}} {{attention|sv|2=was "[[sätta]] i [[karantän]]" - assumed sum-of-parts; if an idiom, remove the wikilinks to the individual words. see [[User:Kephir/gadgets/xte#Translation_fixing]]}}
+* Thai: {{t+|th|กักกัน}}, {{t+|th|กักตัว}}
+* Vietnamese: {{t+|vi|cách ly}}, {{t+|vi|kiểm dịch}}
+{{trans-bottom}}
+
+{{trans-top|(''intransitive'') to impose a quarantine}}
+{{trans-bottom}}
+
+{{trans-top-also|synonym of isolate|isolate}}
+{{trans-bottom}}
+
+{{trans-top-also|synonym of restrict|restrict}}
+{{trans-bottom}}
+
+===Proper noun===
+{{en-proper noun}}
+
+# {{lb|en|Christianity|obsolete}} {{alternative case form of|en|Quarantine}}: the [[Mount of Temptation]] [[where]] [[Jesus Christ]] [[supposedly]] [[fast]]ed for 40 [[day]]s, [[Jebel Quruntul]] [[near]] [[Jericho]].
+#* {{quote-book|en|year=c. 1470|author=William Wey|title=The Itineraries|page=14
+|passage=[[beyond|By yonde]] [[is|ys]] a [[wilderness|wyldernys]] of '''quarentyne''',<br>[[where|Wher]] [[Christ|Cryst]] [[with|wyth]] [[fasting|fastyng]] [[his|hys]] body [[did|dyd]] [[pine|pyne]];<br>In that holy place, as we [[read|rede]],<br>The [[devil|deuyl]] [[would|wold]] had of [[stones|stonys]] [[bread|bred]].}}
+
+====Timeline====
+Dated quotations of the noun above, by sense.
+{{TimelineRail/outline
+|id=quarantine
+|toc=no
+|text=
+!!== A period of forty days: widows, kings and Venice ==
+!!* 1448 ;; Venice's lazaret ;; The entry dates to 1448 the forty-day isolation of ships at [[Venice]]'s [[lazaret]], to avoid new outbreaks of the [[bubonic plague]].
+!!* c. 1523 ;; A widow's forty days ;; John Rastell, ''Exposiciones Terminorum Legum Anglorum'': ''querentyne'' is the forty days in which a widow may hold the manor house while her dower is assigned.
+!!* 1728 ;; The King's quarantain ;; Ephraim Chambers, ''Cyclopaedia'': "Quarantain of the King" is a truce of forty days appointed by St. Louis, during which no revenge could be taken on the relations or friends of the enemy.
+!!* 1818 ;; Forty days of security ;; Alexander Ranken, ''The History of France'': the King's ''quarantain'' gave forty days to the friends or relations of a principal in a private war to grant or find security.
+!!== Isolation against disease ==
+!!* 1649 ;; Galleys at Toulon ;; ''Moderate Intelligencer'': the galleys at [[Toulon]] are about to finish their ''Quarantaine'' when three more arrive and delay them.
+!!* 26 November 1663 ;; Pepys on the word ;; [[Samuel Pepys]], ''Diary'': ships must "perform their Quarantine"; he notes it was set at 30 days, "contrary to the import of the word", and that in general use it now means the thing, not the time spent in doing it.
+!!* 1796 ;; Dogs ;; Edward Darwin, ''Zoonomia'': the "dreadful malady" could be ended by making all the dogs of Great Britain perform a kind of quarantine for some weeks.
+!!* 1859 ;; Lepers ;; J. M. Jephson, ''Narrative of a Walking Tour in Brittany'': the lepers often sought a voluntary death as the only escape from their "perpetual quarantine".
+!!* 1922 ;; Plants ;; ''Encyclopaedia Britannica'', 12th ed.: imported plants were once grown in a quarantine ground under a Government botanist until it was certain they had no disease.
+!!* 20 March 2020 ;; Home quarantine ;; ''Taiwan News'': President Tsai thanks everyone who has dutifully followed home quarantine and self-health management.
+!!== Figurative uses and a place ==
+!!* 1667 ;; A long quarantine ;; John Denham, ''The Second Advice to a Painter'': Sandwich is to "languish a long Quarrentine" in Spain until he is clean.
+!!* April 1806 ;; A place of quarantine ;; Reginald Heber, ''Journal'': wood, millet, rye, barley and wheat are brought to the quarantine to barter with the Cossacks for salt.
+!!* 27 November 1816 ;; Family events ;; [[Lord Byron]], Letter: "What I wish to put under Quarantine are family events."
+!!== Politics ==
+!!* 16 December 1891 ;; Diplomatic quarantine ;; ''New York Times'': a great power that establishes "diplomatic quarantine" against smaller states.
+!!* 6 October 1937 ;; Roosevelt's quarantine ;; ''New York Herald Tribune'': President Roosevelt advocates "a collective 'quarantine' of aggressor nations", a use the entry's etymology says was popularized by his administration's approach to the Axis powers.
+!!* 22 October 1962 ;; Kennedy and Cuba ;; [[John F. Kennedy]], Address to the American People: "a strict quarantine on all offensive military equipment under shipment to Cuba is being initiated", during the [[Cuban Missile Crisis]].
+!!== Computing ==
+!!* 21 March 1988 ;; Canary ;; ''InfoWorld'': Canary, a "quarantine" program used as a sample to test for a virus.
+!!* 2 February 1989 ;; Futile quarantine ;; ''American Banker'': at least one expert says a quarantine can be futile if the software carries a time-activated virus.
+!!* December 2004 ;; Quarantined mail ;; ''.Net'', No. 131: if the sender does not click the link, the message stays "in quarantine".
+
+}}
+
+===References===
+* {{R:OED Online|quarantine|n|155959|2022}}
+* {{R:OED Online|quarantine|v|155960|2022}}
+* {{R:OED Online|† quarantain|n|155956|2021}}
+
+{{c|en|Forty|Venice|Public safety|Healthcare|Medicine}}
+
+==Italian==
+
+===Noun===
+{{head|it|noun form|g=f}}
+
+# {{plural of|it|quarantina}}
+
+===Anagrams===
+* {{anagrams|it|a=aaeinnqrtu|quarentina}}

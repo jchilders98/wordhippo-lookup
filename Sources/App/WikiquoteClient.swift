@@ -8,7 +8,7 @@ import Foundation
 /// Every completion runs on the main queue. A 7 s cap ends the whole chain.
 final class WikiquoteClient {
     static let shared = WikiquoteClient()
-    static let userAgent = "WordHippoLookup/1.4 (macOS personal research tool)"
+    static let userAgent = "WordHippoLookup/1.5 (macOS personal research tool)"
 
     private let session: URLSession
     private let cache: WikiquoteCache

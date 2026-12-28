@@ -11,6 +11,7 @@ It's written in Swift / AppKit with one WKWebView, runs as a menu-bar agent (no 
 - **Universal binary:** one download runs natively on both **Intel** and **Apple Silicon** Macs
 - **Requires:** macOS 12 (Monterey) or later
 - **v1.4:** offline **Quotes** (Bartlett) and **Lore** (Brewer / Bulfinch / Aesop) plus a background-fetched **Wikiquote** tab
+- **v1.5:** background-fetched **Etymology** tab for single dictionary words (English Wiktionary). If WordHippo answers with a browser check, the panel says so, lets you complete the check once, and shows Datamuse / Wiktionary fallbacks in the meantime.
 
 ---
 
@@ -58,7 +59,7 @@ To package a release zip:
 
 ```bash
 ./build-universal.sh
-cd staging-universal && ditto -c -k --keepParent "WordHippo Lookup.app" ../WordHippo-Lookup-1.4.0-universal.zip
+cd staging-universal && ditto -c -k --keepParent "WordHippo Lookup.app" ../WordHippo-Lookup-1.5.0-universal.zip
 ```
 
 ### Reference library (`reference.sqlite`)
@@ -89,7 +90,7 @@ Compiles the Foundation-only core (`Sources/Core`) with `Tests/CoreTests` and ru
 Sources/Core/     Foundation-only, unit-tested: models, word/slug helpers, incremental byte parser, result cache,
                   FTS5 reference store, Wikiquote parser/cache, history routing
 Sources/App/      AppKit: menu bar, Services provider, hot key, panel, WKWebView results, replacer,
-                  "Who is this?" name detection and lookups, Wikiquote client
+                  "Who is this?" name detection and lookups, Wikiquote and Wiktionary clients
 Resources/        Info.plist.in (NSServices entry, LSUIElement); generated reference.sqlite (gitignored)
 tools/            build_reference.py ETL for the offline Quotes / Lore library
 build.sh          native build
@@ -315,14 +316,15 @@ build.sh  install.sh  uninstall.sh  run-tests.sh   Tests/CoreTests/  fixtures/
 * The panel parses WordHippo's HTML; markup changes will need a marker update. Personal use only — respect WordHippo's terms; results are cached to keep requests low.
 * Requires macOS 12+. "Open at Login" in the menu needs macOS 13+ (install.sh `--login-item` works on 12).
 
-## Quotes, Phrase & Fable & Wikiquote (v1.4)
+## Etymology, Quotes, Phrase & Fable & Wikiquote (v1.5)
 
-After a lookup the tab strip also offers **Quotes**, **Phrase & Fable**, and **Wikiquote**.
+After a lookup the tab strip also offers **Etymology**, **Quotes**, **Phrase & Fable**, and **Wikiquote**. Etymology is shown for a single dictionary word and hidden for multi-word phrases.
 
 | Tab | Source | When it loads |
 |---|---|---|
 | Quotes | Bartlett's Familiar Quotations, 9th ed. (Project Gutenberg #27889), offline FTS5 | First click of Quotes or Phrase & Fable opens `reference.sqlite` on a background queue. Launch and WordHippo lookups never touch SQLite. |
 | Phrase & Fable | Brewer's Dictionary of Phrase and Fable (Internet Archive OCR `dictionaryofphra01brew` + `dictionaryofphra02brew`), Bulfinch's Mythology (#4928), Aesop's Fables (#11339) | same store, `kind='lore'` |
+| Etymology | English Wiktionary MediaWiki API (`en.wiktionary.org`), etymology sections stripped to prose | Fetch starts in the background for a single word and never blocks WordHippo. Multiple etymologies stay labeled Etymology 1 / 2. Links open the Wiktionary page and Etymonline. Cached under `~/Library/Caches/com.jeffchilders.wordhippolookup/etymology`. A miss shows “No etymology found”. |
 | Wikiquote | Live MediaWiki API (`en.wikiquote.org`) | Fetch starts in the background as soon as `present(selection:)` runs. Curated topic pages (redirects followed) are tried first; if the word has none, the top 1–2 WordHippo synonyms are tried without blocking the WordHippo tab, then a search fallback that filters TV/film/game pages. `Misattributed` / `Disputed` / `Unsourced` / `Dialogue` / `See also` / `External links` sections are stripped. Cached under `~/Library/Caches/com.jeffchilders.wordhippolookup/wikiquote`. |
 
 FTS5 uses `unicode61 remove_diacritics 2` (no Porter stemming — `dying` does not match `Seedy`), prefix queries (`word*`), and BM25 with a strong title/headword boost. `detail=column` keeps the DB smaller while snippets stay readable.

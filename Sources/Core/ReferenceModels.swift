@@ -3,22 +3,23 @@ import Foundation
 /// Offline / Wikiquote tabs. Kept separate from `LookupTab` so WordHippo URL
 /// routing and `Settings.lastTab` stay pinned to Synonyms…Sentences.
 enum ReferenceTab: String, CaseIterable, Codable {
-    case quotes, lore, wikiquote
+    case etymology, quotes, lore, wikiquote
 
     var title: String {
         switch self {
+        case .etymology: return "Etymology"
         case .quotes: return "Quotes"
         case .lore: return "Phrase & Fable"
         case .wikiquote: return "Wikiquote"
         }
     }
 
-    /// SQLite `kind` for the offline tabs. Wikiquote is fetched live.
+    /// SQLite `kind` for the offline tabs. Wikiquote and Etymology are fetched live.
     var sqliteKind: String? {
         switch self {
         case .quotes: return "quote"
         case .lore: return "lore"
-        case .wikiquote: return nil
+        case .wikiquote, .etymology: return nil
         }
     }
 }

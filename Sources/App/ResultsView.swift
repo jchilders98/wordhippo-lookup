@@ -8,6 +8,7 @@ protocol ResultsViewDelegate: AnyObject {
     func resultsView(_ view: ResultsView, menuAction action: String, arg: String)
     func resultsView(_ view: ResultsView, replaceWith text: String)
     func resultsViewDidRequestRetry(_ view: ResultsView)
+    func resultsViewDidRequestChallenge(_ view: ResultsView)
     func resultsView(_ view: ResultsView, navigateHistory direction: Int)  // -1 back, +1 forward
     func resultsViewDidRequestOpenAccessSettings(_ view: ResultsView)
     func resultsViewDidSelectWho(_ view: ResultsView)
@@ -226,6 +227,8 @@ final class ResultsView: NSObject, WKNavigationDelegate {
 
     func setWhoAvailable(_ on: Bool) { run("WH.setWho(\(on ? "true" : "false"))") }
 
+    func setEtymologyAvailable(_ on: Bool) { run("WH.setEtymology(\(on ? "true" : "false"))") }
+
     func whoReset(layout: [[String: String]], slide: Int) {
         queue.removeAll()
         run("WH.whoReset(\(Self.json(layout)),\(slide))")
@@ -244,6 +247,10 @@ final class ResultsView: NSObject, WKNavigationDelegate {
         run("WH.refShow(\(Self.json(payload)))")
     }
 
+    func etymShow(_ payload: [String: Any]) {
+        run("WH.etymShow(\(Self.json(payload)))")
+    }
+
     func refAppendRelated(_ payload: [String: Any]) {
         run("WH.refAppendRelated(\(Self.json(payload)))")
     }
@@ -260,6 +267,9 @@ final class ResultsView: NSObject, WKNavigationDelegate {
     func setAccessGranted(_ granted: Bool) {
         run("WH.setAccess(\(granted ? "true" : "false"),\(Self.js(AccessSettings.pathDescription)))")
     }
+
+    func setGate(_ on: Bool) { run("WH.setGate(\(on ? "true" : "false"))") }
+    func setSource(_ text: String) { run("WH.setSource(\(Self.js(text)))") }
 
     // MARK: Internals
 
@@ -329,6 +339,8 @@ final class ResultsView: NSObject, WKNavigationDelegate {
             }
         case "retry":
             delegate?.resultsViewDidRequestRetry(self)
+        case "challenge":
+            delegate?.resultsViewDidRequestChallenge(self)
         case "nav":
             if let d = body["dir"] as? Int { navigate(d) }
             else if let d = body["dir"] as? Double { navigate(Int(d)) }

@@ -1,14 +1,5 @@
 import Foundation
 
-enum LookupError: Error {
-    case http(Int)
-    var message: String {
-        switch self {
-        case .http(let c): return "WordHippo returned HTTP \(c)."
-        }
-    }
-}
-
 /// One in-flight lookup. All mutable state is touched on the client's serial delegate queue;
 /// `cancel()` may be called from any thread.
 final class LookupJob {
@@ -16,6 +7,8 @@ final class LookupJob {
     fileprivate var task: URLSessionDataTask?
     fileprivate var all: [ResultEvent] = []
     fileprivate var finished = false
+    fileprivate var statusCode = 200
+    fileprivate var errorBody = Data()
     fileprivate let onEvents: ([ResultEvent]) -> Void
     fileprivate let onFinish: (Result<[ResultEvent], Error>) -> Void
 
@@ -58,8 +51,9 @@ final class WordHippoClient: NSObject, URLSessionDataDelegate {
         let cfg = URLSessionConfiguration.default
         cfg.urlCache = nil
         cfg.requestCachePolicy = .reloadIgnoringLocalCacheData
-        cfg.httpCookieStorage = nil
-        cfg.httpShouldSetCookies = false
+        cfg.httpCookieStorage = HTTPCookieStorage.shared
+        cfg.httpShouldSetCookies = true
+        cfg.httpCookieAcceptPolicy = .always
         cfg.timeoutIntervalForRequest = 15
         cfg.timeoutIntervalForResource = 40
         cfg.httpAdditionalHeaders = [
@@ -113,16 +107,19 @@ final class WordHippoClient: NSObject, URLSessionDataDelegate {
                     dataTask: URLSessionDataTask,
                     didReceive response: URLResponse,
                     completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
-        if let http = response as? HTTPURLResponse, http.statusCode != 200, let job = job(for: dataTask) {
-            complete(job, .failure(LookupError.http(http.statusCode)))
-            completionHandler(.cancel)
-            return
+        if let http = response as? HTTPURLResponse, let job = job(for: dataTask) {
+            job.statusCode = http.statusCode
         }
+        // Keep the body of a non-200 so a Turnstile interstitial can be recognized.
         completionHandler(.allow)
     }
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
         guard let job = job(for: dataTask), !job.finished, !job.isCancelled else { return }
+        if job.statusCode != 200 {
+            job.errorBody.append(data)
+            return
+        }
         let events = job.parser.feed(data)
         if !events.isEmpty {
             job.all.append(contentsOf: events)
@@ -142,7 +139,13 @@ final class WordHippoClient: NSObject, URLSessionDataDelegate {
         let job = jobs.removeValue(forKey: task.taskIdentifier)
         lock.unlock()
         guard let j = job else { return }
-        if let error = error {
+        if j.statusCode != 200 {
+            if WordHippoChallenge.isChallenge(status: j.statusCode, data: j.errorBody) {
+                complete(j, .failure(LookupError.challenge))
+            } else {
+                complete(j, .failure(LookupError.http(j.statusCode)))
+            }
+        } else if let error = error {
             complete(j, .failure(error))
         } else {
             complete(j, .success(j.all))

@@ -1,0 +1,178 @@
+==English==
+
+===Alternative forms===
+* {{alter|en|sallary|sellary||obsolete}}
+
+===Etymology===
+From {{inh|en|enm|salarie}}, from {{der|en|xno|salarie}}, from {{der|en|fro|salaire}}, from {{der|en|la|salārium||wages}}, the neuter form of the adjective {{m|la|salārius||related to salt}}, from {{m|la|sal||salt}}. There have been various attempts to explain how the Latin term for “wages” came from the adjective “related to salt”. It is generally assumed that {{m|la|salārium}} was an abbreviation of {{m|la|salārium [[argentum]]||salt money}}, though that phrase is not attested. A commonly cited theory states that the phrase meant “money consisting of salt”, because, supposedly, Roman soldiers were sometimes paid in salt, but there is no evidence for either of these claims from ancient sources. Another is that the phrase meant “money used to buy salt [and other miscellaneous items]”.<ref>{{cite-web|last=Gainsford|first=Peter|title=Salt and salary: were Roman soldiers paid in salt?|titleurl=http://kiwihellenist.blogspot.co.uk/2017/01/salt-and-salary.html|work=Kiwi Hellenist: Modern Myths about the Ancient World|accessdate=11 January 2017|archiveurl=https://web.archive.org/web/20170826193547/http://kiwihellenist.blogspot.co.uk:80/2017/01/salt-and-salary.html|archivedate=26 August 2017}}</ref>
+
+===Pronunciation===
+* {{IPA|en|/ˈsæləɹi/|a=RP,GA,AU,CA}}
+* {{audio|en|En-us-salary.ogg|a=GA}}
+{{col-top|2|other pronunciations}}
+* {{IPA|en|/ˈsaləɾe/|/-ɾɪ/|/-ɾi/||a=Scotland}}
+* {{IPA|en|/ˈsaləɹɪj/|a=SSB}}
+* {{IPA|en|/ˈsɛləɹi/|a=NZ}}
+* {{IPA|en|/ˈsaləɾi/|a=Wales}}
+{{col-bottom}}
+* {{homophones|en|celery<aa:salary-celery>}}
+* {{rhymes|en|æləɹi|s=3}}
+* {{hyphenation|en|sal|a|ry}}
+
+===Noun===
+{{en-noun}}
+
+# A fixed amount of [[money]] paid to a worker, usually calculated on a monthly or annual basis, not hourly, as [[wages]]. Implies a degree of professionalism and/or autonomy.
+#* {{RQ:Shakespeare Hamlet|III|iii|passage=This is hire and '''salary''', not revenge.}}
+#* '''1668''' July 3rd, [[w:James Dalrymple, 1st Viscount of Stair|James Dalrymple]], “Thomas Rue ''contra'' Andrew Houſtoun” in ''The Deciſions of the Lords of Council & Seſſion'' I (Edinburgh, 1683), <span class="plainlinks">[http://books.google.co.uk/books?id=7ApBAAAAcAAJ&pg=PA548&dq=%22correus%22&hl=en&sa=X&ei=BFYCT56sNs7Z8QOstrGlAQ&ved=0CHAQ6AEwCQ#v=onepage&q=%22correus%22&f=false page 547]</span>
+#*: ''Andrew Houſtoun'' and ''Adam Muſhet'', being Tackſmen of the Excize, did Imploy ''Thomas Rue'' to be their Collector, and gave him a '''Sallary''' of 30. pound ''Sterling'' for a year.
+#* {{quote-book|en|year=1935|title=I, Candidate for Governor: And How I Got Licked|author=w:Upton Sinclair|page=109|chapter=XX|pageurl=https://books.google.com/books?id=OqqpXJy-fRwC&lpg=PA62&dq=I%2C%20Candidate%20for%20Governor%3A%20And%20How%20I%20Got%20Licked%2C&hl=es&pg=PA109#v=onepage&q&f=false|passage=I used to say to our audiences: “It is difficult to get a man understand something, when his '''salary''' depends upon his not understanding it!”}}
+
+====Derived terms====
+{{col|en|nonsalary|salaryless|salaryman|supersalary
+|salaried|champagne taste on a beer salary|final salary|salary cap|salary packaging|salary sacrifice|salary scale}}
+
+====Descendants====
+* {{desc|ja|サラリー|tr=sararī|bor=1}}
+
+====Translations====
+{{trans-top|fixed amount of money paid on monthly or annual basis}}
+* Afrikaans: {{t+|af|loon}}
+* Albanian: {{t+|sq|rrogë|f}}, {{t+|sq|pagë|f}}
+* Amharic: {{t|am|ደሞዝ}}
+* Arabic: {{t|ar|رَاتِب|m}}, {{t+|ar|أَجْر|m}}, {{t|ar|مَعَاش|m}}, {{t|ar|أُجْرَة|f}}
+*: Egyptian Arabic: {{t|ar|مُرَتَّب|m}}
+*: Moroccan Arabic: {{qualifier|informal}} {{t|ary|كنزة|f|tr=kenza}}, {{t|ary|اجرة|f|tr=ejra}}
+*: North Levantine Arabic: {{t|ar|مَعَاش|m}}
+*: South Levantine Arabic: {{t|ar|رَاتِب|m}}, {{t|ar|مَعَاش|m}}
+* Armenian: {{t+|hy|աշխատավարձ}}, {{t+|hy|վաստակ}}
+* Aromanian: {{t|rup|arugã|f}}, {{t|rup|lufe}}, {{t|rup|platã}}
+* Assamese: {{t|as|বেতন}}
+* Azerbaijani: {{t|az|aylıq}}, {{t+|az|maaş}}, {{t|az|donluq}}, {{t|az|əmək haqqı}}
+* Belarusian: {{t|be|зарабо́тная пла́та|f}}, {{t|be|зарпла́та|f}}, {{t|be|акла́д|m}}
+* Bengali: {{t+|bn|বেতন}}, {{t+|bn|উজরত}}
+* Bulgarian: {{t+|bg|запла́та|f}}, {{t+|bg|на́дница|f}}
+* Burmese: {{t+|my|လုပ်ခ}}
+* Catalan: {{t+|ca|salari|m}}, {{t+|ca|sou|m}}
+* Chinese:
+*: Cantonese: {{t+|yue|人工}}, {{t|yue|薪水}}
+*: Dungan: {{t|dng|гунчян}}
+*: Mandarin: {{t+|cmn|薪金}}, {{t+|cmn|薪水}}, {{t+|cmn|工資}}, {{t+|cmn|工錢}}
+* Corsican: {{t|co|salariu|m}}
+* Czech: {{t+|cs|plat|m}}, {{t+|cs|mzda|f}}
+* Danish: {{t+|da|løn|c}}, {{t|da|månedsløn|c}}, {{t|da|årsløn|c}}, {{t|da|årslønning|c}}
+* Dutch: {{t+|nl|salaris|n}}, {{t+|nl|loon|n}}
+* Esperanto: {{t|eo|salajro}}
+* Estonian: {{t+|et|palk}}
+* Finnish: {{t+|fi|kuukausipalkka}} {{q|monthly}}, {{t+|fi|vuosipalkka}} {{q|yearly}}, {{t|fi|kiinteä palkka}} {{q|fixed}}, {{t+|fi|palkka}} {{q|usually monthly is meant}}, {{t+|fi|liksa}} {{q|informal}}
+* French: {{t+|fr|salaire|m}}
+* Galician: {{t+|gl|salario|m}}, {{t+|gl|paga|f}}
+* Georgian: {{t+|ka|ხელფასი}}
+* German: {{t+|de|Gehalt|n}}, {{t+|de|Lohn|m}}
+* Greek: {{t+|el|μισθός|m}}
+*: Ancient Greek: {{t|grc|μισθός|m}}, {{t|grc|ὀψώνιον|n}}
+* Gujarati: {{t|gu|પગાર|m}}, {{t|gu|વેતન|n}}, {{t|gu|દરમાયો|m}} {{qualifier|monthly salary}}, {{t|gu|મુસારો|m}}, {{t|gu|અવેજ|m}}
+* Hebrew: {{t+|he|משכורת|f|tr=maskorét|alt=משכורת \ מַשְׂכֹּרֶת}}, {{t+|he|שָׂכָר|m|tr=sakhár}}
+* Higaonon: {{t|mba|soholan}}
+* Hindi: {{t+|hi|वेतन|m}}, {{t|hi|तनख़्वाह|f|tr=tanxvāh}}, {{t|hi|मासिक वेतन|m}}, {{t|hi|दिहाड़ी|f}}, {{t+|hi|पगार|f}}, {{t+|hi|मेहनताना|m}}
+* Hungarian: {{t+|hu|fizetés}}, {{t+|hu|bér}}
+* Icelandic: {{t+|is|laun|n-p}}, {{t|is|föst laun|n-p}}, {{t+|is|kaup|n}}
+* Indonesian: {{t+|id|gaji}}
+* Ingrian: {{t|izh|palkka}}, {{t|izh|polucka}}
+* Interlingua: {{t+|ia|salario}}
+* Irish: {{t|ga|tuarastal|m}}
+* Italian: {{t+|it|stipendio|m}}, {{t+|it|salario|m}}
+* Japanese: {{t+|ja|サラリー|tr=sararī}}, {{t+|ja|給料|tr=きゅうりょう, kyūryō}}
+* Kazakh: {{t|kk|жалақы}}, {{t|kk|айлық}}, {{t|kk|еңбекақы}}
+* Khmer: {{t|km|ប្រាក់ខែ}}, {{t|km|បរិលាភ}}, {{t+|km|ទិនិកា}}
+* Korean: {{t+|ko|급료(給料)}}, {{t+|ko|봉급(俸給)}}, {{t+|ko|임금(賃金)}}, {{t+|ko|봉급(俸給)}}, {{t|ko|샐러리}}
+* Kurdish:
+*: Central Kurdish: {{t|ckb|مەعاش}}
+*: Northern Kurdish: {{t+|kmr|meaş|m}}, {{t+|kmr|miz|m}}, {{t+|kmr|muçe|m}}, {{t+|kmr|mehane|f}}
+* Kyrgyz: {{t+|ky|айлык}}
+* Lao: {{t|lo|ຄ່າຈ້າງ}}
+* Latin: {{t|la|salārium|n}}, {{t|la|manū̆pretium|n}}
+* Latvian: {{t+|lv|alga|f}}
+* Lithuanian: {{t|lt|užmokestis|m}}, {{t+|lt|alga|f}}
+* Macedonian: {{t|mk|плата|f}}
+* Malay: {{t+|ms|gaji}}, {{t|ms|ujrah}}
+*: Jawi: {{t+|ms|ݢاجي}}, {{t|ms|اجره}}
+* Maltese: {{t|mt|salarju|m}}
+* Manchu: {{t|mnc|ᡶᡠᠩᠯᡠ}}
+* Māori: {{t|mi|utu-ā-tau}} {{qualifier|annual}}, {{t|mi|utu ā-marama}} {{qualifier|monthly}}
+* Marathi: {{t|mr|पगार|m}}
+* Meru: {{t|mer|muchaara}}
+* Mongolian:
+*: Cyrillic: {{t+|mn|цалин}}
+*: Mongolian script: {{t|mn|ᠴᠠᠯᠢᠩ}}
+* Norwegian:
+*: Bokmål: {{t+|nb|lønn|m|f}}
+*: Nynorsk: {{t|nn|lønn|f}}
+* Oromo: {{t|om|mindaa}}
+* Pashto: {{t|ps|معاش|m|tr=ma'āš}}, {{t+|ps|تنخا|f|tr=tanxā}}, {{t+|ps|مهينه|f|tr=mahina}}
+* Persian:
+*: Dari: {{t|prs|مَعَاش}}
+*: Iranian Persian: {{t|fa-ira|حُقوق}}, {{t|fa-ira|دَسْتْمُزْد}}, {{t+|fa-ira|پاداش}}, {{t|fa-ira|کارْمُزْد}}, {{t|fa-ira|مَعاش}}, {{t+|fa-ira|اُجْرَت}}
+* Plautdietsch: {{t|pdt|Jehault|n}}
+* Polish: {{t+|pl|pensja|f}}, {{t+|pl|płaca|f}}, {{t+|pl|wynagrodzenie|n}}
+* Portuguese: {{t+|pt|salário|m}}
+* Romanian: {{t+|ro|salariu|n}}, {{t+|ro|leafă|f}}, {{t+|ro|plată}}
+* Russian: {{t+|ru|за́работная пла́та|f}}, {{t+|ru|зарпла́та|f}}, {{t+|ru|жа́лование|n}}, {{t+|ru|окла́д|m}}
+* Scottish Gaelic: {{t|gd|tuarasdal|m}}, {{t|gd|tuarastal|f}}
+* Serbo-Croatian:
+*: Cyrillic: {{t|sh|пла́та|f}} {{qualifier|Bosnian, Serbian}}, {{t|sh|пла́ћа|f}} {{qualifier|Croatian}}
+*: Latin: {{t+|sh|pláta|f}} {{qualifier|Bosnian, Serbian}}, {{t+|sh|pláća|f}} {{qualifier|Croatian}}
+* Slovak: {{t|sk|plat|m}}, {{t|sk|mzda|f}}
+* Slovene: {{t+|sl|plača|f-p}}
+* Spanish: {{t+|es|salario|m}}, {{t+|es|sueldo|m}}
+* Swahili: {{t+|sw|mshahara}}
+* Swedish: {{t+|sv|lön|c}}, {{t+|sv|månadslön|c}}
+* Tagalog: {{t|tl|suweldo}}, {{t|tl|pasahod}}, {{t|tl|sahod}}
+* Tajik: {{t+|tg|маош}}, {{t|tg|моҳона}}, {{t|tg|дастмузд}}
+* Tamil: {{t+|ta|சம்பளம்}}
+* Tatar: {{t|tt|хезмәт хакы}}, {{t+|tt|айлык}}
+* Telugu: {{t+|te|జీతం}}
+* Tetum: {{t|tet|saláriu}}
+* Thai: {{t+|th|เงินเดือน}}, {{t+|th|ค่าจ้าง}}
+* Turkish: {{t+|tr|aylık}}, {{t+|tr|maaş}}, {{t+|tr|ücret}}
+*: Ottoman Turkish: {{t|ota|معاش|tr=maaş}}, {{t|ota|اجرت|tr=ücret}}
+* Turkmen: {{t+|tk|aýlyk}}, {{t|tk|iş haky}}
+* Ukrainian: {{t|uk|заробі́тна пла́та|f}}, {{t|uk|зарпла́та|f}}, {{t|uk|запла́та|f}}, {{t|uk|жа́лування|n}} {{qualifier|dated}}
+* Urdu: {{t|ur|ویتَن|m}}, {{t|ur|اُجْرَت|f}}, {{t|ur|تَنْخواہ|f}}, {{t|ur|سَیلْری|f}}, {{t|ur|مُشاہَرَہ|m}}, {{t|ur|مِحَنْتانَہ|m}}, {{t|ur|پَگار|f}}, {{t|ur|طَلَب|f}}
+* Uyghur: {{t|ug|ئىش ھەققى}}, {{t|ug|مائاش}}, {{t|ug|ئايلىق}}
+* Uzbek: {{t+|uz|maosh}}, {{t+|uz|oylik}}, {{t+|uz|moyana}}, {{t|uz|ish haqi}}
+* Vietnamese: {{t+|vi|lương}}
+* Walloon: {{t+|wa|traitmint|m}}, {{t|wa|salåre|m}}
+* Welsh: {{t+|cy|cyflog|m}}
+* Yiddish: {{t|yi|שׂכירות|f|tr=skhires}}
+{{trans-bottom}}
+
+====See also====
+* {{l|en|pay}}
+* {{l|en|remuneration}}
+* {{l|en|wage}}
+* {{l|en|wages}}
+
+===Verb===
+{{en-verb}}
+
+# To pay on the basis of a period of a week or longer, especially to convert from another form of [[compensation]].
+
+====Translations====
+{{trans-top}}
+* Spanish: {{t+|es|salariar}}
+{{trans-bottom}}
+
+===Adjective===
+{{en-adj}}
+
+# {{lb|en|obsolete}} [[saline|Saline]].
+
+===References===
+{{reflist}}
+
+===Further reading===
+* {{pedia}}
+
+{{C|en|Economics|Money}}
+{{c|en|Employment}}

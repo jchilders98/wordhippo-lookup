@@ -143,7 +143,7 @@ check(ReferenceQuery.matchExpression("Happy") == "\"happy\"*", "prefix match exp
 check(ReferenceQuery.matchExpression("up to snuff") == "\"up\"* \"to\"* \"snuff\"*", "multi-word prefix")
 check(ReferenceQuery.matchExpression("  ") == "", "empty query")
 check(LookupTab(rawValue: "quotes") == nil, "LookupTab stays WordHippo-only")
-check(ReferenceTab.quotes.title == "Quotes" && ReferenceTab.lore.title == "Phrase & Fable" && ReferenceTab.wikiquote.title == "Wikiquote", "compact reference tab labels")
+check(ReferenceTab.etymology.title == "Etymology" && ReferenceTab.quotes.title == "Quotes" && ReferenceTab.lore.title == "Phrase & Fable" && ReferenceTab.wikiquote.title == "Wikiquote", "compact reference tab labels")
 check(ReferenceTab.lore.rawValue == "lore" && ReferenceTab.lore.sqliteKind == "lore", "Phrase & Fable keeps internal lore id and DB kind")
 check(HistoryRouting.surfaceForNewLookup(detectWho: false, lastWordHippoTab: .antonyms) == .wordhippo(.antonyms), "new lookup opens WordHippo tab")
 check(HistoryRouting.lastTabAfterSelecting(.reference(.quotes), currentLast: .rhymes) == .rhymes, "reference tab does not rewrite lastTab")
@@ -400,6 +400,87 @@ check(judged.best == "Lawrence VanDyke", "role hint judge prefers Lawrence VanDy
 check(judged.alternatives.contains(where: { $0["wiki"] == "Matthew VanDyke" }), "Matthew VanDyke remains an alternative")
 let judgedTitle = WikiMatch.choose(query: "VanDyke", pages: vanDykePages, roleHint: "Judge")
 check(judgedTitle.best == "Lawrence VanDyke", "capitalized Judge hint still prefers Lawrence VanDyke")
+
+print("== Etymology eligibility / Wiktionary parser")
+check(EtymologyQuery.isEligible("salary"), "single dictionary word is eligible")
+check(EtymologyQuery.isEligible("well-being"), "hyphenated word is eligible")
+check(!EtymologyQuery.isEligible("up to snuff"), "multi-word phrase hides etymology")
+check(!EtymologyQuery.isEligible("judge VanDyke"), "multi-word name hides etymology")
+check(EtymologyTabPhase.afterClick(eligible: true, entryReady: false, finished: false) == .loading, "etymology click during prefetch stays loading")
+check(EtymologyTabPhase.afterClick(eligible: true, entryReady: false, finished: true) == .empty("No etymology found"), "finished miss shows No etymology found")
+
+func loadEtym(_ word: String) -> EtymologyEntry {
+    let path = "\(dir)/wikt_\(word).wikitext"
+    let text = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
+    return EtymologyParser.parseWikitext(text, word: word)
+}
+let salary = loadEtym("salary")
+check(!salary.isEmpty && salary.senses.count == 1, "salary has one etymology")
+check(salary.senses.first?.text.contains("Middle English") == true, "salary mentions Middle English")
+check(salary.senses.first?.text.contains("salārium") == true || salary.senses.first?.text.contains("salarium") == true, "salary mentions Latin salarium")
+check(salary.senses.first?.origin.contains("Latin") == true, "salary origin line includes Latin")
+check(salary.senses.first?.text.contains("{{") == false, "salary prose has no wiki templates")
+check(salary.wiktionaryURL.contains("wiktionary.org"), "salary links to Wiktionary")
+check(salary.etymonlineURL.contains("etymonline.com/word/salary"), "salary links to Etymonline")
+
+let nice = loadEtym("nice")
+check(nice.senses.count >= 2, "nice has multiple etymologies")
+check(nice.senses.contains(where: { $0.heading == "Etymology 1" }), "nice keeps Etymology 1")
+check(nice.senses.first?.text.lowercased().contains("ignorant") == true || nice.senses.first?.text.contains("nescius") == true, "nice etymology 1 keeps the Latin root sense")
+check(nice.senses.first?.text.contains("====") == false && nice.senses.first?.text.contains("Adjective") == false, "nice etymology stops before the adjective section")
+check(salary.senses.first?.text.contains("cite-web") == false, "salary drops citation templates")
+
+let quarantine = loadEtym("quarantine")
+check(!quarantine.isEmpty, "quarantine has an etymology")
+check(quarantine.senses.first?.text.contains("40") == true || quarantine.senses.first?.text.lowercased().contains("forty") == true || quarantine.senses.first?.origin.contains("Latin") == true, "quarantine keeps the forty-day origin")
+
+let bank = loadEtym("bank")
+check(bank.senses.count >= 2, "bank has multiple etymologies")
+check(bank.senses.first?.text.contains("====") == false, "bank etymology stops before later sections")
+check(bank.senses.contains(where: { $0.text.lowercased().contains("bench") || $0.origin.lowercased().contains("bench") || $0.text.lowercased().contains("banca") }), "bank etymology mentions the bench root")
+
+let clue = loadEtym("clue")
+check(!clue.isEmpty, "clue has an etymology")
+check(clue.senses.first?.text.lowercased().contains("clew") == true, "clue traces to clew")
+
+let missingEtym = EtymologyParser.parseAPI(Data(#"{"error":{"code":"missingtitle","info":"missing"}}"#.utf8), word: "xyzzyqqqnotaword")
+check(missingEtym.isEmpty && missingEtym.missing, "missing Wiktionary page is an empty etymology")
+check(EtymologyParser.parseWikitext("==English==\n===Noun===\n# A thing.\n", word: "thing").isEmpty, "entry without an Etymology section is empty")
+
+let etymDir = FileManager.default.temporaryDirectory.appendingPathComponent("etym-test-\(UUID().uuidString)")
+let etymCache = EtymologyCache(directory: etymDir, ttl: 60)
+etymCache.put("salary", entry: salary)
+check(etymCache.get("salary")?.entry.senses.count == 1, "etymology memory cache")
+Thread.sleep(forTimeInterval: 2.0)
+let etymCache2 = EtymologyCache(directory: etymDir, ttl: 60)
+check(EtymologyFallback.resolve(fresh: nil, stale: etymCache2.get("salary", allowStale: true))?.word == "salary", "etymology disk cache")
+
+print("== WordHippo challenge / fallback parsers")
+let challengeHTML = (try? String(contentsOfFile: "\(dir)/wordhippo_challenge.html", encoding: .utf8)) ?? ""
+check(WordHippoChallenge.isChallenge(status: 503, body: challengeHTML), "zenith 503 body is a Turnstile challenge")
+check(challengeHTML.contains("cf-turnstile") && challengeHTML.contains("/what-is/recaptcha.bot"), "challenge page posts cf-turnstile-response")
+check(!WordHippoChallenge.isChallenge(status: 200, body: "<html><div id=\"titleHeader\">zenith</div></html>"), "a normal results page is not a challenge")
+check(LookupError.challenge.message.contains("browser check"), "challenge error is plain language")
+check(!LookupError.challenge.message.contains("503"), "challenge error does not show raw HTTP 503")
+
+let happySyn = FallbackResults.parseDatamuse((try? Data(contentsOf: URL(fileURLWithPath: "\(dir)/datamuse_happy_syn.json"))) ?? Data(), excluding: "happy")
+check(happySyn.contains("blessed") || happySyn.contains("blissful"), "Datamuse happy synonyms parse")
+let zenithML = FallbackResults.parseDatamuse((try? Data(contentsOf: URL(fileURLWithPath: "\(dir)/datamuse_zenith_ml.json"))) ?? Data(), excluding: "zenith")
+check(zenithML.contains("apex") && zenithML.contains("peak"), "Datamuse means-like fallback covers zenith")
+let zenithSynStrict = FallbackResults.parseDatamuse(Data("[]".utf8), excluding: "zenith")
+check(zenithSynStrict.isEmpty, "empty Datamuse synonym list stays empty")
+
+let meaningData = (try? Data(contentsOf: URL(fileURLWithPath: "\(dir)/wikt_zenith_definition.json"))) ?? Data()
+let meaning = FallbackResults.meaningEvents(fromDefinitionJSON: meaningData)
+check(meaning.contains(where: { if case .definition(let h) = $0 { return h.lowercased().contains("highest") || h.lowercased().contains("sky") } else { return false } }), "Wiktionary definition fallback explains zenith")
+
+let zenithWT = (try? String(contentsOfFile: "\(dir)/wikt_zenith.wikitext", encoding: .utf8)) ?? ""
+let wikiSyn = FallbackResults.wikiList(zenithWT, template: "syn")
+check(wikiSyn.contains("apex") && wikiSyn.contains("pinnacle"), "Wiktionary syn template lists zenith synonyms")
+let zenithSents = FallbackResults.sentenceEvents(wikitext: zenithWT, word: "zenith")
+check(zenithSents.contains(where: { if case .sentence(let s) = $0 { return s.lowercased().contains("zenith") } else { return false } }), "Wiktionary usage example becomes a sentence")
+let synEvents = FallbackResults.wordEvents(wikiSyn, section: "Synonyms")
+check(synEvents.contains(where: { if case .word(let t, _, _) = $0 { return t == "apex" } else { return false } }), "fallback synonym chips use the existing word events")
 
 print(failures == 0 ? "ALL PASSED" : "\(failures) FAILURE(S)")
 exit(failures == 0 ? 0 : 1)
