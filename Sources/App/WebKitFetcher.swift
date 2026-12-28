@@ -1,126 +1,134 @@
 import Foundation
 import WebKit
 
-/// Fetches WordHippo HTML through one hidden WKWebView that shares
+/// Loads WordHippo pages as top-level `WKWebView` navigations, sharing
 /// `WKWebsiteDataStore.default()` with the Turnstile check window.
+/// Subresource blocking applies only to this fetcher, never to the check window.
 final class WebKitFetcher: NSObject, WordHippoHTMLFetching, WKNavigationDelegate {
     static let shared = WebKitFetcher()
-    let fetchPath = "webkit"
+    let fetchPath = "webkit-nav"
 
     private var webView: WKWebView?
-    private var ready = false
-    private var bootstrapping = false
-    private var triedHomepage = false
-    private var bootstrapWaiters: [(Bool) -> Void] = []
+    private var rulesReady = false
+    private var compilingRules = false
     private var queue: [(URL, (Result<WordHippoHTMLResponse, Error>) -> Void)] = []
     private var busy = false
+    private var generation = 0
+    private var mainStatus = 0
+    private var activeCompletion: ((Result<WordHippoHTMLResponse, Error>) -> Void)?
     private let timeout: TimeInterval = 12
 
     func prewarm() {
-        DispatchQueue.main.async { self.bootstrapIfNeeded() }
+        DispatchQueue.main.async { self.prepareWebView() }
     }
 
     func fetch(url: URL, completion: @escaping (Result<WordHippoHTMLResponse, Error>) -> Void) {
         DispatchQueue.main.async {
             self.queue.append((url, completion))
-            self.bootstrapIfNeeded()
+            self.prepareWebView()
             self.pump()
         }
     }
 
-    private func bootstrapIfNeeded() {
-        if ready || bootstrapping { return }
-        bootstrapping = true
+    private func prepareWebView() {
+        if webView != nil || compilingRules { return }
+        compilingRules = true
         let cfg = WKWebViewConfiguration()
         cfg.websiteDataStore = .default()
         cfg.defaultWebpagePreferences.allowsContentJavaScript = true
-        let wv = WKWebView(frame: NSRect(x: 0, y: 0, width: 1, height: 1), configuration: cfg)
-        wv.customUserAgent = ChallengeWindow.safariUserAgent
-        wv.navigationDelegate = self
-        webView = wv
-        loadBootstrap(URL(string: "https://www.wordhippo.com/robots.txt")!)
+        compileRules { [weak self] list in
+            guard let self = self else { return }
+            if let list = list {
+                cfg.userContentController.add(list)
+            }
+            let wv = WKWebView(frame: NSRect(x: 0, y: 0, width: 1, height: 1), configuration: cfg)
+            wv.customUserAgent = ChallengeWindow.safariUserAgent
+            wv.navigationDelegate = self
+            self.webView = wv
+            self.rulesReady = true
+            self.compilingRules = false
+            self.pump()
+        }
     }
 
-    private func loadBootstrap(_ url: URL) {
-        var req = URLRequest(url: url)
-        req.setValue(ChallengeWindow.safariUserAgent, forHTTPHeaderField: "User-Agent")
-        webView?.load(req)
-    }
-
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        guard bootstrapping else { return }
-        bootstrapping = false
-        ready = true
-        let waiters = bootstrapWaiters
-        bootstrapWaiters.removeAll()
-        waiters.forEach { $0(true) }
-        pump()
-    }
-
-    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        bootstrapFailed()
-    }
-
-    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        bootstrapFailed()
-    }
-
-    private func bootstrapFailed() {
-        guard bootstrapping else { return }
-        if !triedHomepage {
-            triedHomepage = true
-            loadBootstrap(URL(string: "https://www.wordhippo.com/")!)
+    private func compileRules(completion: @escaping (WKContentRuleList?) -> Void) {
+        let json = """
+        [
+          {"trigger":{"url-filter":".*","load-type":["third-party"]},"action":{"type":"block"}},
+          {"trigger":{"url-filter":".*","resource-type":["image","media","font","style-sheet"]},"action":{"type":"block"}}
+        ]
+        """
+        guard let store = WKContentRuleListStore.default() else {
+            completion(nil)
             return
         }
-        bootstrapping = false
-        ready = false
-        let waiters = bootstrapWaiters
-        bootstrapWaiters.removeAll()
-        waiters.forEach { $0(false) }
-        failQueued(LookupError.http(0))
+        store.compileContentRuleList(forIdentifier: "wordhippo-fetch-nav", encodedContentRuleList: json) { list, _ in
+            DispatchQueue.main.async { completion(list) }
+        }
     }
 
     private func pump() {
-        guard ready, !busy, !queue.isEmpty, let webView = webView else { return }
+        guard rulesReady, !busy, !queue.isEmpty, let webView = webView else { return }
         busy = true
+        generation += 1
+        let id = generation
+        mainStatus = 0
         let item = queue.removeFirst()
-        let started = Date()
-        var finished = false
-        let finish: (Result<WordHippoHTMLResponse, Error>) -> Void = { result in
-            guard !finished else { return }
-            finished = true
-            item.1(result)
-            self.busy = false
-            self.pump()
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + timeout) {
-            if !finished { finish(.failure(URLError(.timedOut))) }
-        }
-        let script = """
-        const res = await fetch(url, { method: 'GET', credentials: 'include', headers: { 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' } });
-        const text = await res.text();
-        return { status: res.status, text: text };
-        """
-        webView.callAsyncJavaScript(script, arguments: ["url": item.0.absoluteString], in: nil, in: .page) { result in
-            _ = started
-            switch result {
-            case .failure(let error):
-                finish(.failure(error))
-            case .success(let value):
-                guard let dict = value as? [String: Any],
-                      let status = (dict["status"] as? Int) ?? (dict["status"] as? NSNumber)?.intValue,
-                      let text = dict["text"] as? String else {
-                    finish(.failure(LookupError.http(0)))
-                    return
-                }
-                finish(.success(WordHippoHTMLResponse(statusCode: status, html: text)))
-            }
+        activeCompletion = item.1
+        var req = URLRequest(url: item.0)
+        req.setValue(ChallengeWindow.safariUserAgent, forHTTPHeaderField: "User-Agent")
+        req.setValue("text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", forHTTPHeaderField: "Accept")
+        webView.load(req)
+        DispatchQueue.main.asyncAfter(deadline: .now() + timeout) { [weak self] in
+            guard let self = self, self.generation == id, self.activeCompletion != nil else { return }
+            self.webView?.stopLoading()
+            self.finishActive(.failure(URLError(.timedOut)))
         }
     }
 
-    private func failQueued(_ error: Error) {
-        let pending = queue
-        queue.removeAll()
-        pending.forEach { $0.1(.failure(error)) }
+    func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        if navigationResponse.isForMainFrame, let http = navigationResponse.response as? HTTPURLResponse {
+            mainStatus = http.statusCode
+        }
+        decisionHandler(.allow)
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        let id = generation
+        webView.evaluateJavaScript("document.documentElement ? document.documentElement.outerHTML : ''") { [weak self] result, _ in
+            guard let self = self, self.generation == id else { return }
+            let html = (result as? String) ?? ""
+            let status = self.mainStatus == 0 ? 200 : self.mainStatus
+            self.finishActive(.success(WordHippoHTMLResponse(statusCode: status, html: html)))
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        failNavigation(error)
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        failNavigation(error)
+    }
+
+    private func failNavigation(_ error: Error) {
+        if mainStatus == 503 {
+            let id = generation
+            webView?.evaluateJavaScript("document.documentElement ? document.documentElement.outerHTML : ''") { [weak self] result, _ in
+                guard let self = self, self.generation == id else { return }
+                let html = (result as? String) ?? ""
+                self.finishActive(.success(WordHippoHTMLResponse(statusCode: 503, html: html)))
+            }
+            return
+        }
+        finishActive(.failure(error))
+    }
+
+    private func finishActive(_ result: Result<WordHippoHTMLResponse, Error>) {
+        guard let completion = activeCompletion else { return }
+        activeCompletion = nil
+        completion(result)
+        busy = false
+        pump()
     }
 }

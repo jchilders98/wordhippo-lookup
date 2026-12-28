@@ -15,6 +15,7 @@ It's written in Swift / AppKit with one WKWebView, runs as a menu-bar agent (no 
 - **v1.5.1:** the WordHippo check window opens automatically above the lookup panel, and the gate bar is easier to see.
 - **v1.5.2:** the check window no longer combines `canJoinAllSpaces` with `moveToActiveSpace`, which crashed AppKit when the window opened.
 - **v1.5.3:** WordHippo lookups use the same WebKit session as the Turnstile check, so a passed check is reused on the next word.
+- **v1.5.4:** WordHippo lookups load as normal top-level page navigations, not script `fetch()` calls from `/robots.txt`.
 
 ---
 
@@ -62,7 +63,7 @@ To package a release zip:
 
 ```bash
 ./build-universal.sh
-cd staging-universal && ditto -c -k --keepParent "WordHippo Lookup.app" ../WordHippo-Lookup-1.5.3-universal.zip
+cd staging-universal && ditto -c -k --keepParent "WordHippo Lookup.app" ../WordHippo-Lookup-1.5.4-universal.zip
 ```
 
 ### Reference library (`reference.sqlite`)
